@@ -1,0 +1,21 @@
+ee_module,versions,functional_area,alternatives,coverage,data_migration,effort_low_h,effort_high_h,gaps,reviewed
+web_enterprise,16.0;17.0,UI,core:web;oca:web/web_responsive,partial,none,1,3,"Backend theme and mobile layout only; no business data",no
+account_accountant,16.0;17.0,Accounting,oca:account-reconcile/account_reconcile_oca;oca:account-financial-reporting/account_financial_report;oca:mis-builder/mis_builder,partial,light,8,24,"Reconciliation UI and closing tools differ",no
+account_reports,16.0;17.0,Accounting,oca:account-financial-reporting/account_financial_report;oca:mis-builder/mis_builder,partial,light,6,20,"Country-specific reports must be rebuilt",no
+account_asset,16.0;17.0,Accounting,oca:account-financial-tools/account_asset_management,partial,heavy,8,24,"Assets and depreciation lines must be mapped and re-validated",no
+account_followup,16.0;17.0,Accounting,oca:credit-control/account_credit_control,partial,light,4,12,"Follow-up levels become credit-control policies",no
+sale_subscription,16.0;17.0,Sales,oca:contract/subscription_oca;oca:contract/contract,partial,heavy,16,40,"Subscription data and recurrence rules must be rebuilt",no
+helpdesk,16.0;17.0,Services,oca:helpdesk/helpdesk_mgmt,partial,heavy,8,24,"SLA and rating features differ",no
+documents,16.0;17.0,Productivity,oca:dms/dms,partial,heavy,8,32,"Workspaces, tags and actions differ",no
+sign,16.0;17.0,Productivity,oca:sign/sign_oca,partial,light,4,12,"Signed PDFs kept as attachments; templates rebuilt",no
+approvals,16.0;17.0,Productivity,oca:server-ux/base_tier_validation,partial,light,6,16,"Approval categories become tier rules per model",no
+knowledge,16.0;17.0,Productivity,oca:knowledge/document_page,partial,heavy,6,20,"Article tree, embedded views and access rules differ",no
+timesheet_grid,16.0;17.0,Services,core:hr_timesheet;oca:timesheet/hr_timesheet_sheet,partial,light,2,8,"Timesheet lines stay in Community; grid and validation differ",no
+industry_fsm,16.0;17.0,Services,oca:field-service/fieldservice,partial,heavy,16,40,"Data model differs",no
+quality_control,16.0;17.0,Manufacturing,oca:manufacture/quality_control_oca,partial,heavy,8,24,"Control points and checks must be mapped",no
+spreadsheet_edition,16.0;17.0,Productivity,oca:spreadsheet/spreadsheet_oca,partial,light,2,8,"Spreadsheet editing differs",no
+stock_barcode,16.0,Inventory,oca:stock-logistics-barcode/stock_barcodes,partial,none,4,12,"Different scanning UI",no
+stock_barcode,17.0,Inventory,,none,none,4,12,"stock_barcodes not found on the OCA 17.0 branch (checked 2026-11-30)",no
+web_gantt,16.0;17.0,UI,oca:web/web_timeline,partial,none,1,4,"Timeline view instead of Gantt",no
+planning,16.0;17.0,Services,,none,heavy,8,24,"No direct community equivalent identified yet",no
+web_studio,16.0;17.0,Customization,,none,light,0,0,"No replacement; customizations are counted separately",no

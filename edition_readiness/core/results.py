@@ -1,0 +1,175 @@
+"""What an audit returns. Every class has ``to_dict()`` giving JSON-ready data."""
+
+import dataclasses
+from typing import Any, Dict, List, Optional
+
+
+class _Result:
+    def to_dict(self):
+        return dataclasses.asdict(self)
+
+
+@dataclasses.dataclass
+class Count(_Result):
+    """A number of rows or values.
+
+    ``value`` is None when it could not be established, ``estimate`` marks planner
+    estimates, ``present`` says whether there is any data (None if unknown) and
+    ``problem`` gives a short reason for a missing value.
+    """
+
+    value: Optional[int] = None
+    estimate: bool = False
+    present: Optional[bool] = None
+    problem: Optional[str] = None
+
+    @classmethod
+    def exact(cls, value):
+        return cls(value=value, present=value > 0)
+
+    @classmethod
+    def estimated(cls, value):
+        return cls(value=value, estimate=True, present=value > 0)
+
+
+@dataclasses.dataclass
+class Overview(_Result):
+    series: str
+    base_version: str
+    edition: str
+    enterprise_license_installed: bool
+    web_enterprise_installed: bool
+    installed_modules: int
+    modules_by_category: Dict[str, int]
+
+
+@dataclasses.dataclass
+class Summary(_Result):
+    enterprise_applications: int
+    enterprise_applications_with_data: int
+    enterprise_applications_unverified: int
+    enterprise_modules: int
+    enterprise_technical_modules: int
+    dependent_modules: int
+    removed_models: int
+    records_in_removed_models: int
+    records_include_estimates: bool
+    records_incomplete: bool
+    removed_fields: int
+    removed_fields_with_data: int
+    studio_items: int
+    studio_high_risk_items: int
+    effort_low_h: float
+    effort_high_h: float
+    incomplete: bool
+
+
+@dataclasses.dataclass
+class ModuleInfo(_Result):
+    module: str
+    title: str
+    category: str
+    license: str
+    application: bool
+    version: str
+
+
+@dataclasses.dataclass
+class DataFootprint(_Result):
+    """Data held by what one Enterprise module (or application) defines."""
+
+    models_with_data: int = 0
+    records: int = 0
+    records_estimated: bool = False
+    records_unknown: bool = False
+    attachments: int = 0
+    messages: int = 0
+    removed_fields_with_data: int = 0
+    # Something could not be checked (no access, timeout), so "no data" is not proven.
+    unverified: bool = False
+
+    @property
+    def has_data(self):
+        return self.models_with_data > 0 or self.removed_fields_with_data > 0
+
+
+@dataclasses.dataclass
+class Application(_Result):
+    module: str
+    title: str
+    version: str
+    has_data: bool
+    data: DataFootprint
+    mapping: Optional[Dict[str, Any]]
+    mapping_note: str
+    technical_modules: List[str]
+
+
+@dataclasses.dataclass
+class TechnicalModule(_Result):
+    module: str
+    title: str
+    primary_application: Optional[str]
+    related_applications: List[str]
+    has_data: bool
+    data: DataFootprint
+    mapping: Optional[Dict[str, Any]]
+
+
+@dataclasses.dataclass
+class DependentModule(_Result):
+    module: str
+    title: str
+    category: str
+    direct: bool
+    chain: List[str]
+
+
+@dataclasses.dataclass
+class RemovedModel(_Result):
+    model: str
+    label: str
+    table: str
+    table_status: str
+    defined_by: str
+    declared_by: List[str]
+    enterprise_only: bool
+    application: Optional[str]
+    rows: Optional[Count]
+    attachments: Count
+    attachment_bytes: Optional[int]
+    messages: Count
+    has_data: bool
+
+
+@dataclasses.dataclass
+class RemovedField(_Result):
+    model: str
+    field: str
+    type: str
+    defined_by: str
+    declared_by: List[str]
+    application: Optional[str]
+    storage: str
+    relation_table: str
+    values: Count
+    attachment_bytes: Optional[int]
+    note: str
+    has_data: bool
+
+
+@dataclasses.dataclass
+class AuditResult(_Result):
+    overview: Overview
+    summary: Summary
+    modules: List[ModuleInfo]
+    enterprise_applications: List[Application]
+    enterprise_technical_modules: List[TechnicalModule]
+    dependent_modules: List[DependentModule]
+    removed_models: List[RemovedModel]
+    models_without_table: List[RemovedModel]
+    removed_fields: List[RemovedField]
+    studio: Dict[str, Any]
+    effort: Dict[str, Any]
+    warnings: List[str]
+    options: Dict[str, Any]

@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+# The tool name is provisional. To rename it, change [project].name and
+# [project.scripts] here, and TOOL_NAME in edition_readiness/__init__.py
+# (then rename the edition_readiness package directory if the import name moves).
+[project]
+name = "edition-readiness"
+dynamic = ["version"]
+description = "Edition and upgrade readiness report for Odoo 16/17 databases (local, read-only)."
+readme = "README.md"
+license = "LGPL-3.0-or-later"
+license-files = ["LICENSE", "LICENSE.GPL-3"]
+authors = [{ name = "ERPwright" }]
+requires-python = ">=3.10"
+dependencies = ["psycopg2-binary>=2.9"]
+keywords = ["edition readiness", "upgrade readiness", "audit", "postgresql"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: System Administrators",
+    "Programming Language :: Python :: 3",
+    "Topic :: Database",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "build>=1.2"]
+
+[project.scripts]
+edition-readiness = "edition_readiness.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "edition_readiness.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["edition_readiness*"]
+
+[tool.setuptools.package-data]
+edition_readiness = ["data/*.csv", "data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra -m \"not slow\""
+markers = [
+    "slow: needs the official Odoo Docker images and several minutes; not required for acceptance",
+]
+
+[tool.ruff]
+line-length = 100
+# core/ and report/ must stay compatible with Python 3.8 so they can be embedded
+# in an Odoo module, hence the lint target is older than requires-python.
+target-version = "py38"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# Percent formatting is used on purpose: the SQL builders read best with it.
+ignore = ["UP031"]
+
+[tool.ruff.lint.per-file-ignores]
+# One CSS rule per line reads better than wrapped rules.
+"edition_readiness/report/style.py" = ["E501"]

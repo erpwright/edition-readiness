@@ -1,0 +1,19 @@
+{
+  "fixed_hours": {"low": 16, "high": 32},
+  "ee_application_default_hours": {"low": 8, "high": 24},
+  "data_volume_multipliers": [
+    {"max_rows": 1000, "factor": 1.0},
+    {"max_rows": 50000, "factor": 1.3},
+    {"max_rows": 500000, "factor": 1.7},
+    {"max_rows": null, "factor": 2.2}
+  ],
+  "studio_item_hours": {
+    "model": {"low": 2, "high": 6},
+    "field": {"low": 0.1, "high": 0.3},
+    "view": {"low": 0.5, "high": 1.5},
+    "action_or_menu": {"low": 0.25, "high": 0.75},
+    "other": {"low": 0.25, "high": 1.0}
+  },
+  "dependent_module_hours": {"low": 4, "high": 16},
+  "removed_field_with_data_hours": {"low": 0.25, "high": 1.0}
+}

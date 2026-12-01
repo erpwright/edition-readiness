@@ -1,0 +1,3 @@
+include CHANGELOG.md
+# Without this, setuptools ships part of the test suite, which cannot run on its own.
+prune tests

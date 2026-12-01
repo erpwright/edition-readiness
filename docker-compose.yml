@@ -1,0 +1,46 @@
+# Throwaway PostgreSQL for tests and the demo database. Bound to localhost only.
+# The password below is a test value for this disposable container.
+name: edition-readiness
+
+services:
+  db:
+    image: postgres:16
+    # autovacuum is off so that planner statistics only change when a test runs ANALYZE.
+    command: ["postgres", "-c", "autovacuum=off"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Only used by the optional "slow" check against a real Community schema.
+  odoo16:
+    image: odoo:16
+    profiles: ["slow"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: db
+      USER: er_odoo
+      PASSWORD: er_odoo
+    volumes:
+      - ./:/repo:ro
+
+  odoo17:
+    image: odoo:17
+    profiles: ["slow"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: db
+      USER: er_odoo
+      PASSWORD: er_odoo
+    volumes:
+      - ./:/repo:ro

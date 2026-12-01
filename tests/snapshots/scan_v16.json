@@ -1,0 +1,1340 @@
+{
+  "schema_version": "0.1",
+  "generated_at": "<generated_at>",
+  "tool_name": "edition-readiness",
+  "tool_version": "<tool_version>",
+  "title": "Edition Readiness Report",
+  "overview": {
+    "series": "16.0",
+    "base_version": "16.0.1.3",
+    "edition": "enterprise",
+    "enterprise_license_installed": true,
+    "web_enterprise_installed": true,
+    "installed_modules": 23,
+    "modules_by_category": {
+      "enterprise": 11,
+      "odoo_community": 7,
+      "oca": 1,
+      "third_party_proprietary": 1,
+      "custom_or_other": 3
+    }
+  },
+  "summary": {
+    "enterprise_applications": 5,
+    "enterprise_applications_with_data": 3,
+    "enterprise_applications_unverified": 0,
+    "enterprise_modules": 11,
+    "enterprise_technical_modules": 6,
+    "dependent_modules": 2,
+    "removed_models": 9,
+    "records_in_removed_models": 815,
+    "records_include_estimates": false,
+    "records_incomplete": false,
+    "removed_fields": 8,
+    "removed_fields_with_data": 4,
+    "studio_items": 15,
+    "studio_high_risk_items": 3,
+    "effort_low_h": 62.75,
+    "effort_high_h": 181.75,
+    "incomplete": false
+  },
+  "modules": [
+    {
+      "module": "account",
+      "title": "Invoicing",
+      "category": "odoo_community",
+      "license": "LGPL-3",
+      "application": true,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "account_accountant",
+      "title": "Demo Accounting",
+      "category": "enterprise",
+      "license": "OEEL-1",
+      "application": true,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "account_reports",
+      "title": "Demo Accounting Reports",
+      "category": "enterprise",
+      "license": "OEEL-1",
+      "application": false,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "base",
+      "title": "Base",
+      "category": "odoo_community",
+      "license": "LGPL-3",
+      "application": false,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "demo_connector_pro",
+      "title": "Demo Connector Pro",
+      "category": "third_party_proprietary",
+      "license": "OPL-1",
+      "application": false,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "demo_helpdesk_extra",
+      "title": "Demo Helpdesk Extra",
+      "category": "custom_or_other",
+      "license": "LGPL-3",
+      "application": false,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "demo_partner_codes",
+      "title": "Codes partenaires de démonstration",
+      "category": "custom_or_other",
+      "license": "LGPL-3",
+      "application": false,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "demo_reporting",
+      "title": "Demo Reporting",
+      "category": "custom_or_other",
+      "license": "LGPL-3",
+      "application": false,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "documents",
+      "title": "Demo Documents",
+      "category": "enterprise",
+      "license": "OEEL-1",
+      "application": true,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "documents_account",
+      "title": "Demo Documents - Accounting",
+      "category": "enterprise",
+      "license": "OEEL-1",
+      "application": false,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "helpdesk",
+      "title": "Demo Helpdesk",
+      "category": "enterprise",
+      "license": "OEEL-1",
+      "application": true,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "helpdesk_sale_subscription",
+      "title": "Demo Helpdesk - Subscriptions",
+      "category": "enterprise",
+      "license": "OEEL-1",
+      "application": false,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "mail",
+      "title": "Discuss",
+      "category": "odoo_community",
+      "license": "LGPL-3",
+      "application": true,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "project",
+      "title": "Project",
+      "category": "odoo_community",
+      "license": "LGPL-3",
+      "application": true,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "sale",
+      "title": "Sales",
+      "category": "odoo_community",
+      "license": "LGPL-3",
+      "application": true,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "sale_subscription",
+      "title": "Demo Subscriptions",
+      "category": "enterprise",
+      "license": "OEEL-1",
+      "application": true,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "stock",
+      "title": "Inventory",
+      "category": "odoo_community",
+      "license": "LGPL-3",
+      "application": true,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "stock_barcode",
+      "title": "Demo Barcode",
+      "category": "enterprise",
+      "license": "OEEL-1",
+      "application": false,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "web",
+      "title": "Web",
+      "category": "odoo_community",
+      "license": "LGPL-3",
+      "application": false,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "web_enterprise",
+      "title": "Demo Enterprise Theme",
+      "category": "enterprise",
+      "license": "OEEL-1",
+      "application": false,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "web_gantt",
+      "title": "Demo Gantt View",
+      "category": "enterprise",
+      "license": "OEEL-1",
+      "application": false,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "web_responsive",
+      "title": "Web Responsive",
+      "category": "oca",
+      "license": "LGPL-3",
+      "application": false,
+      "version": "16.0.1.3"
+    },
+    {
+      "module": "web_studio",
+      "title": "Demo Studio",
+      "category": "enterprise",
+      "license": "OEEL-1",
+      "application": true,
+      "version": "16.0.1.3"
+    }
+  ],
+  "enterprise_applications": [
+    {
+      "module": "account_accountant",
+      "title": "Demo Accounting",
+      "version": "16.0.1.3",
+      "has_data": false,
+      "data": {
+        "models_with_data": 0,
+        "records": 0,
+        "records_estimated": false,
+        "records_unknown": false,
+        "attachments": 0,
+        "messages": 0,
+        "removed_fields_with_data": 0,
+        "unverified": false
+      },
+      "mapping": {
+        "functional_area": "Accounting",
+        "alternatives": [
+          {
+            "source": "oca",
+            "reference": "account-reconcile/account_reconcile_oca"
+          },
+          {
+            "source": "oca",
+            "reference": "account-financial-reporting/account_financial_report"
+          },
+          {
+            "source": "oca",
+            "reference": "mis-builder/mis_builder"
+          }
+        ],
+        "coverage": "partial",
+        "data_migration": "light",
+        "effort_low_h": 8.0,
+        "effort_high_h": 24.0,
+        "gaps": "Reconciliation UI and closing tools differ",
+        "reviewed": false
+      },
+      "mapping_note": "",
+      "technical_modules": [
+        "account_reports"
+      ]
+    },
+    {
+      "module": "documents",
+      "title": "Demo Documents",
+      "version": "16.0.1.3",
+      "has_data": true,
+      "data": {
+        "models_with_data": 2,
+        "records": 458,
+        "records_estimated": false,
+        "records_unknown": false,
+        "attachments": 450,
+        "messages": 60,
+        "removed_fields_with_data": 2,
+        "unverified": false
+      },
+      "mapping": {
+        "functional_area": "Productivity",
+        "alternatives": [
+          {
+            "source": "oca",
+            "reference": "dms/dms"
+          }
+        ],
+        "coverage": "partial",
+        "data_migration": "heavy",
+        "effort_low_h": 8.0,
+        "effort_high_h": 32.0,
+        "gaps": "Workspaces, tags and actions differ",
+        "reviewed": false
+      },
+      "mapping_note": "",
+      "technical_modules": [
+        "documents_account"
+      ]
+    },
+    {
+      "module": "helpdesk",
+      "title": "Demo Helpdesk",
+      "version": "16.0.1.3",
+      "has_data": true,
+      "data": {
+        "models_with_data": 3,
+        "records": 328,
+        "records_estimated": false,
+        "records_unknown": false,
+        "attachments": 40,
+        "messages": 900,
+        "removed_fields_with_data": 0,
+        "unverified": false
+      },
+      "mapping": {
+        "functional_area": "Services",
+        "alternatives": [
+          {
+            "source": "oca",
+            "reference": "helpdesk/helpdesk_mgmt"
+          }
+        ],
+        "coverage": "partial",
+        "data_migration": "heavy",
+        "effort_low_h": 8.0,
+        "effort_high_h": 24.0,
+        "gaps": "SLA and rating features differ",
+        "reviewed": false
+      },
+      "mapping_note": "",
+      "technical_modules": [
+        "helpdesk_sale_subscription"
+      ]
+    },
+    {
+      "module": "sale_subscription",
+      "title": "Demo Subscriptions",
+      "version": "16.0.1.3",
+      "has_data": true,
+      "data": {
+        "models_with_data": 1,
+        "records": 4,
+        "records_estimated": false,
+        "records_unknown": false,
+        "attachments": 0,
+        "messages": 0,
+        "removed_fields_with_data": 1,
+        "unverified": false
+      },
+      "mapping": {
+        "functional_area": "Sales",
+        "alternatives": [
+          {
+            "source": "oca",
+            "reference": "contract/subscription_oca"
+          },
+          {
+            "source": "oca",
+            "reference": "contract/contract"
+          }
+        ],
+        "coverage": "partial",
+        "data_migration": "heavy",
+        "effort_low_h": 16.0,
+        "effort_high_h": 40.0,
+        "gaps": "Subscription data and recurrence rules must be rebuilt",
+        "reviewed": false
+      },
+      "mapping_note": "",
+      "technical_modules": []
+    },
+    {
+      "module": "web_studio",
+      "title": "Demo Studio",
+      "version": "16.0.1.3",
+      "has_data": false,
+      "data": {
+        "models_with_data": 0,
+        "records": 0,
+        "records_estimated": false,
+        "records_unknown": false,
+        "attachments": 0,
+        "messages": 0,
+        "removed_fields_with_data": 0,
+        "unverified": false
+      },
+      "mapping": {
+        "functional_area": "Customization",
+        "alternatives": [],
+        "coverage": "none",
+        "data_migration": "light",
+        "effort_low_h": 0.0,
+        "effort_high_h": 0.0,
+        "gaps": "No replacement; customizations are counted separately",
+        "reviewed": false
+      },
+      "mapping_note": "",
+      "technical_modules": []
+    }
+  ],
+  "enterprise_technical_modules": [
+    {
+      "module": "account_reports",
+      "title": "Demo Accounting Reports",
+      "primary_application": "account_accountant",
+      "related_applications": [
+        "account_accountant"
+      ],
+      "has_data": false,
+      "data": {
+        "models_with_data": 0,
+        "records": 0,
+        "records_estimated": false,
+        "records_unknown": false,
+        "attachments": 0,
+        "messages": 0,
+        "removed_fields_with_data": 0,
+        "unverified": false
+      },
+      "mapping": {
+        "functional_area": "Accounting",
+        "alternatives": [
+          {
+            "source": "oca",
+            "reference": "account-financial-reporting/account_financial_report"
+          },
+          {
+            "source": "oca",
+            "reference": "mis-builder/mis_builder"
+          }
+        ],
+        "coverage": "partial",
+        "data_migration": "light",
+        "effort_low_h": 6.0,
+        "effort_high_h": 20.0,
+        "gaps": "Country-specific reports must be rebuilt",
+        "reviewed": false
+      }
+    },
+    {
+      "module": "documents_account",
+      "title": "Demo Documents - Accounting",
+      "primary_application": "documents",
+      "related_applications": [
+        "documents",
+        "account_accountant"
+      ],
+      "has_data": true,
+      "data": {
+        "models_with_data": 0,
+        "records": 0,
+        "records_estimated": false,
+        "records_unknown": false,
+        "attachments": 0,
+        "messages": 0,
+        "removed_fields_with_data": 1,
+        "unverified": false
+      },
+      "mapping": null
+    },
+    {
+      "module": "helpdesk_sale_subscription",
+      "title": "Demo Helpdesk - Subscriptions",
+      "primary_application": "helpdesk",
+      "related_applications": [
+        "helpdesk",
+        "sale_subscription"
+      ],
+      "has_data": false,
+      "data": {
+        "models_with_data": 0,
+        "records": 0,
+        "records_estimated": false,
+        "records_unknown": false,
+        "attachments": 0,
+        "messages": 0,
+        "removed_fields_with_data": 0,
+        "unverified": false
+      },
+      "mapping": null
+    },
+    {
+      "module": "stock_barcode",
+      "title": "Demo Barcode",
+      "primary_application": null,
+      "related_applications": [],
+      "has_data": false,
+      "data": {
+        "models_with_data": 0,
+        "records": 0,
+        "records_estimated": false,
+        "records_unknown": false,
+        "attachments": 0,
+        "messages": 0,
+        "removed_fields_with_data": 0,
+        "unverified": false
+      },
+      "mapping": {
+        "functional_area": "Inventory",
+        "alternatives": [
+          {
+            "source": "oca",
+            "reference": "stock-logistics-barcode/stock_barcodes"
+          }
+        ],
+        "coverage": "partial",
+        "data_migration": "none",
+        "effort_low_h": 4.0,
+        "effort_high_h": 12.0,
+        "gaps": "Different scanning UI",
+        "reviewed": false
+      }
+    },
+    {
+      "module": "web_enterprise",
+      "title": "Demo Enterprise Theme",
+      "primary_application": null,
+      "related_applications": [],
+      "has_data": false,
+      "data": {
+        "models_with_data": 0,
+        "records": 0,
+        "records_estimated": false,
+        "records_unknown": false,
+        "attachments": 0,
+        "messages": 0,
+        "removed_fields_with_data": 0,
+        "unverified": false
+      },
+      "mapping": {
+        "functional_area": "UI",
+        "alternatives": [
+          {
+            "source": "core",
+            "reference": "web"
+          },
+          {
+            "source": "oca",
+            "reference": "web/web_responsive"
+          }
+        ],
+        "coverage": "partial",
+        "data_migration": "none",
+        "effort_low_h": 1.0,
+        "effort_high_h": 3.0,
+        "gaps": "Backend theme and mobile layout only; no business data",
+        "reviewed": false
+      }
+    },
+    {
+      "module": "web_gantt",
+      "title": "Demo Gantt View",
+      "primary_application": null,
+      "related_applications": [],
+      "has_data": false,
+      "data": {
+        "models_with_data": 0,
+        "records": 0,
+        "records_estimated": false,
+        "records_unknown": false,
+        "attachments": 0,
+        "messages": 0,
+        "removed_fields_with_data": 0,
+        "unverified": false
+      },
+      "mapping": {
+        "functional_area": "UI",
+        "alternatives": [
+          {
+            "source": "oca",
+            "reference": "web/web_timeline"
+          }
+        ],
+        "coverage": "partial",
+        "data_migration": "none",
+        "effort_low_h": 1.0,
+        "effort_high_h": 4.0,
+        "gaps": "Timeline view instead of Gantt",
+        "reviewed": false
+      }
+    }
+  ],
+  "dependent_modules": [
+    {
+      "module": "demo_helpdesk_extra",
+      "title": "Demo Helpdesk Extra",
+      "category": "custom_or_other",
+      "direct": true,
+      "chain": [
+        "demo_helpdesk_extra",
+        "helpdesk"
+      ]
+    },
+    {
+      "module": "demo_reporting",
+      "title": "Demo Reporting",
+      "category": "custom_or_other",
+      "direct": false,
+      "chain": [
+        "demo_reporting",
+        "demo_helpdesk_extra",
+        "helpdesk"
+      ]
+    }
+  ],
+  "removed_models": [
+    {
+      "model": "documents.document",
+      "label": "Document",
+      "table": "documents_document",
+      "table_status": "ok",
+      "defined_by": "documents",
+      "declared_by": [
+        "documents",
+        "documents_account"
+      ],
+      "enterprise_only": true,
+      "application": "documents",
+      "rows": {
+        "value": 450,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "attachments": {
+        "value": 450,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "attachment_bytes": 921600,
+      "messages": {
+        "value": 60,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "has_data": true
+    },
+    {
+      "model": "helpdesk.ticket",
+      "label": "Ticket",
+      "table": "helpdesk_ticket",
+      "table_status": "ok",
+      "defined_by": "helpdesk",
+      "declared_by": [
+        "demo_helpdesk_extra",
+        "helpdesk",
+        "helpdesk_sale_subscription"
+      ],
+      "enterprise_only": false,
+      "application": "helpdesk",
+      "rows": {
+        "value": 320,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "attachments": {
+        "value": 40,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "attachment_bytes": 40000,
+      "messages": {
+        "value": 900,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "has_data": true
+    },
+    {
+      "model": "demo.sla.escalation",
+      "label": "SLA Escalation",
+      "table": "demo_sla_escalation",
+      "table_status": "ok",
+      "defined_by": "demo_helpdesk_extra",
+      "declared_by": [
+        "demo_helpdesk_extra"
+      ],
+      "enterprise_only": false,
+      "application": null,
+      "rows": {
+        "value": 25,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "attachments": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachment_bytes": 0,
+      "messages": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "has_data": true
+    },
+    {
+      "model": "documents.tag",
+      "label": "Document Tag",
+      "table": "documents_tag",
+      "table_status": "ok",
+      "defined_by": "documents",
+      "declared_by": [
+        "documents"
+      ],
+      "enterprise_only": true,
+      "application": "documents",
+      "rows": {
+        "value": 8,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "attachments": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachment_bytes": 0,
+      "messages": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "has_data": true
+    },
+    {
+      "model": "helpdesk.stage",
+      "label": "Helpdesk Stage",
+      "table": "helpdesk_stage",
+      "table_status": "ok",
+      "defined_by": "helpdesk",
+      "declared_by": [
+        "helpdesk"
+      ],
+      "enterprise_only": true,
+      "application": "helpdesk",
+      "rows": {
+        "value": 5,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "attachments": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachment_bytes": 0,
+      "messages": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "has_data": true
+    },
+    {
+      "model": "sale.subscription.plan",
+      "label": "Subscription Plan",
+      "table": "sale_subscription_plan",
+      "table_status": "ok",
+      "defined_by": "sale_subscription",
+      "declared_by": [
+        "helpdesk_sale_subscription",
+        "sale_subscription"
+      ],
+      "enterprise_only": true,
+      "application": "sale_subscription",
+      "rows": {
+        "value": 4,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "attachments": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachment_bytes": 0,
+      "messages": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "has_data": true
+    },
+    {
+      "model": "helpdesk.team",
+      "label": "Helpdesk Team",
+      "table": "helpdesk_team",
+      "table_status": "ok",
+      "defined_by": "helpdesk",
+      "declared_by": [
+        "helpdesk"
+      ],
+      "enterprise_only": true,
+      "application": "helpdesk",
+      "rows": {
+        "value": 3,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "attachments": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachment_bytes": 0,
+      "messages": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "has_data": true
+    },
+    {
+      "model": "account.reconcile.demo",
+      "label": "Reconciliation Demo",
+      "table": "account_reconcile_demo",
+      "table_status": "ok",
+      "defined_by": "account_accountant",
+      "declared_by": [
+        "account_accountant"
+      ],
+      "enterprise_only": true,
+      "application": "account_accountant",
+      "rows": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachments": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachment_bytes": 0,
+      "messages": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "has_data": false
+    },
+    {
+      "model": "studio.approval.rule",
+      "label": "Approval Rule",
+      "table": "studio_approval_rule",
+      "table_status": "ok",
+      "defined_by": "web_studio",
+      "declared_by": [
+        "web_studio"
+      ],
+      "enterprise_only": true,
+      "application": "web_studio",
+      "rows": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachments": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachment_bytes": 0,
+      "messages": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "has_data": false
+    }
+  ],
+  "models_without_table": [
+    {
+      "model": "documents.mixin",
+      "label": "Document Mixin",
+      "table": "documents_mixin",
+      "table_status": "no_table",
+      "defined_by": "documents",
+      "declared_by": [
+        "documents"
+      ],
+      "enterprise_only": true,
+      "application": "documents",
+      "rows": null,
+      "attachments": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachment_bytes": 0,
+      "messages": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "has_data": false
+    },
+    {
+      "model": "helpdesk.ticket.report",
+      "label": "Ticket Analysis",
+      "table": "helpdesk_ticket_report",
+      "table_status": "view",
+      "defined_by": "helpdesk",
+      "declared_by": [
+        "helpdesk"
+      ],
+      "enterprise_only": true,
+      "application": "helpdesk",
+      "rows": null,
+      "attachments": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachment_bytes": 0,
+      "messages": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "has_data": false
+    }
+  ],
+  "removed_fields": [
+    {
+      "model": "sale.order",
+      "field": "subscription_state",
+      "type": "selection",
+      "defined_by": "sale_subscription",
+      "declared_by": [
+        "sale_subscription"
+      ],
+      "application": "sale_subscription",
+      "storage": "column",
+      "relation_table": "",
+      "values": {
+        "value": 150,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "attachment_bytes": null,
+      "note": "",
+      "has_data": true
+    },
+    {
+      "model": "sale.order",
+      "field": "documents_tag_ids",
+      "type": "many2many",
+      "defined_by": "documents_account",
+      "declared_by": [
+        "documents_account"
+      ],
+      "application": "documents",
+      "storage": "relation_table",
+      "relation_table": "documents_tag_sale_order_rel",
+      "values": {
+        "value": 30,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "attachment_bytes": null,
+      "note": "",
+      "has_data": true
+    },
+    {
+      "model": "res.partner",
+      "field": "documents_scan",
+      "type": "binary",
+      "defined_by": "documents",
+      "declared_by": [
+        "documents"
+      ],
+      "application": "documents",
+      "storage": "attachment",
+      "relation_table": "",
+      "values": {
+        "value": 12,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "attachment_bytes": 6000,
+      "note": "",
+      "has_data": true
+    },
+    {
+      "model": "res.partner",
+      "field": "demo_escalation_code",
+      "type": "char",
+      "defined_by": "demo_helpdesk_extra",
+      "declared_by": [
+        "demo_helpdesk_extra"
+      ],
+      "application": null,
+      "storage": "column",
+      "relation_table": "",
+      "values": {
+        "value": 10,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "attachment_bytes": null,
+      "note": "",
+      "has_data": true
+    },
+    {
+      "model": "account.move",
+      "field": "accountant_review_state",
+      "type": "selection",
+      "defined_by": "account_accountant",
+      "declared_by": [
+        "account_accountant"
+      ],
+      "application": "account_accountant",
+      "storage": "column",
+      "relation_table": "",
+      "values": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachment_bytes": null,
+      "note": "",
+      "has_data": false
+    },
+    {
+      "model": "res.partner",
+      "field": "demo_missing_column",
+      "type": "char",
+      "defined_by": "documents",
+      "declared_by": [
+        "documents"
+      ],
+      "application": "documents",
+      "storage": "none",
+      "relation_table": "",
+      "values": {
+        "value": null,
+        "estimate": false,
+        "present": null,
+        "problem": "no_column"
+      },
+      "attachment_bytes": null,
+      "note": "No database column",
+      "has_data": false
+    },
+    {
+      "model": "sale.order",
+      "field": "documents_unrecorded_ids",
+      "type": "many2many",
+      "defined_by": "documents",
+      "declared_by": [
+        "documents"
+      ],
+      "application": "documents",
+      "storage": "relation_table",
+      "relation_table": "",
+      "values": {
+        "value": null,
+        "estimate": false,
+        "present": null,
+        "problem": "no_relation_table"
+      },
+      "attachment_bytes": null,
+      "note": "Relation table not recorded; skipped",
+      "has_data": false
+    },
+    {
+      "model": "sale.order",
+      "field": "subscription_end_reason",
+      "type": "char",
+      "defined_by": "sale_subscription",
+      "declared_by": [
+        "helpdesk_sale_subscription",
+        "sale_subscription"
+      ],
+      "application": "sale_subscription",
+      "storage": "column",
+      "relation_table": "",
+      "values": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachment_bytes": null,
+      "note": "",
+      "has_data": false
+    }
+  ],
+  "studio": {
+    "counts": {
+      "model": 1,
+      "field": 5,
+      "view": 4,
+      "action_or_menu": 3,
+      "other": 2
+    },
+    "total_items": 15,
+    "high_risk_items": 3,
+    "models": [
+      {
+        "model": "x_demo_asset",
+        "label": "Demo Asset",
+        "origin": "studio"
+      }
+    ],
+    "fields": [
+      {
+        "model": "helpdesk.ticket",
+        "field": "x_studio_priority_note",
+        "type": "char",
+        "origin": "studio",
+        "high_risk": true,
+        "risk_reason": "sits on a model removed with Enterprise"
+      },
+      {
+        "model": "res.partner",
+        "field": "x_legacy_code",
+        "type": "char",
+        "origin": "manual",
+        "high_risk": false,
+        "risk_reason": ""
+      },
+      {
+        "model": "res.partner",
+        "field": "x_studio_loyalty_tier",
+        "type": "char",
+        "origin": "studio",
+        "high_risk": false,
+        "risk_reason": ""
+      },
+      {
+        "model": "x_demo_asset",
+        "field": "x_name",
+        "type": "char",
+        "origin": "studio",
+        "high_risk": false,
+        "risk_reason": ""
+      },
+      {
+        "model": "x_demo_asset",
+        "field": "x_studio_serial",
+        "type": "char",
+        "origin": "studio",
+        "high_risk": false,
+        "risk_reason": ""
+      }
+    ],
+    "views": [
+      {
+        "view": "Studio: helpdesk.ticket.form customization",
+        "model": "helpdesk.ticket",
+        "view_type": "form",
+        "inherits": "helpdesk.helpdesk_ticket_view_form",
+        "high_risk": true,
+        "risk_reason": "inherits helpdesk.helpdesk_ticket_view_form, from a module removed with Enterprise"
+      },
+      {
+        "view": "Studio: helpdesk.ticket.form second layer",
+        "model": "helpdesk.ticket",
+        "view_type": "form",
+        "inherits": "another customization or manual view",
+        "high_risk": true,
+        "risk_reason": "inherits helpdesk.helpdesk_ticket_view_form, from a module removed with Enterprise"
+      },
+      {
+        "view": "Studio: res.partner.form customization",
+        "model": "res.partner",
+        "view_type": "form",
+        "inherits": "base.view_partner_form",
+        "high_risk": false,
+        "risk_reason": ""
+      },
+      {
+        "view": "Default form view for x_demo_asset",
+        "model": "x_demo_asset",
+        "view_type": "form",
+        "inherits": null,
+        "high_risk": false,
+        "risk_reason": ""
+      }
+    ],
+    "other_records": {
+      "ir.actions.act_window": {
+        "category": "action_or_menu",
+        "count": 1
+      },
+      "ir.filters": {
+        "category": "other",
+        "count": 1
+      },
+      "ir.model.access": {
+        "category": "other",
+        "count": 1
+      },
+      "ir.ui.menu": {
+        "category": "action_or_menu",
+        "count": 2
+      }
+    }
+  },
+  "effort": {
+    "lines": [
+      {
+        "category": "fixed",
+        "item": "Fixed part",
+        "basis": "Staging, reconciliation of figures and cut-over",
+        "low_h": 16,
+        "high_h": 32
+      },
+      {
+        "category": "application",
+        "item": "Application: documents",
+        "basis": "8–32 h (mapping table) × volume factor 1 for 458 records",
+        "low_h": 8.0,
+        "high_h": 32.0
+      },
+      {
+        "category": "application",
+        "item": "Application: helpdesk",
+        "basis": "8–24 h (mapping table) × volume factor 1 for 328 records",
+        "low_h": 8.0,
+        "high_h": 24.0
+      },
+      {
+        "category": "application",
+        "item": "Application: sale_subscription",
+        "basis": "16–40 h (mapping table) × volume factor 1 for 4 records",
+        "low_h": 16.0,
+        "high_h": 40.0
+      },
+      {
+        "category": "dependent_module",
+        "item": "Module depending on Enterprise: demo_helpdesk_extra",
+        "basis": "4–16 h",
+        "low_h": 4,
+        "high_h": 16
+      },
+      {
+        "category": "dependent_module",
+        "item": "Module depending on Enterprise: demo_reporting",
+        "basis": "4–16 h",
+        "low_h": 4,
+        "high_h": 16
+      },
+      {
+        "category": "removed_field",
+        "item": "Removed fields holding data",
+        "basis": "4 × 0.25–1 h",
+        "low_h": 1.0,
+        "high_h": 4.0
+      },
+      {
+        "category": "studio",
+        "item": "Studio and manual customizations: models",
+        "basis": "1 × 2–6 h",
+        "low_h": 2,
+        "high_h": 6
+      },
+      {
+        "category": "studio",
+        "item": "Studio and manual customizations: fields",
+        "basis": "5 × 0.1–0.3 h",
+        "low_h": 0.5,
+        "high_h": 1.5
+      },
+      {
+        "category": "studio",
+        "item": "Studio and manual customizations: views",
+        "basis": "4 × 0.5–1.5 h",
+        "low_h": 2.0,
+        "high_h": 6.0
+      },
+      {
+        "category": "studio",
+        "item": "Studio and manual customizations: actions and menus",
+        "basis": "3 × 0.25–0.75 h",
+        "low_h": 0.75,
+        "high_h": 2.25
+      },
+      {
+        "category": "studio",
+        "item": "Studio and manual customizations: other records",
+        "basis": "2 × 0.25–1 h",
+        "low_h": 0.5,
+        "high_h": 2.0
+      }
+    ],
+    "total_low_h": 62.75,
+    "total_high_h": 181.75,
+    "disclaimer": "Indicative estimate — fixed price is set after the audit."
+  },
+  "warnings": [],
+  "options": {
+    "estimate_counts": false
+  }
+}
