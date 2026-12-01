@@ -7,6 +7,7 @@ from .db import translated_text
 INSTALLED_STATES = ("installed", "to upgrade", "to remove")
 ENTERPRISE_LICENSE = "OEEL-1"
 PROPRIETARY_LICENSE = "OPL-1"
+ODOO_AUTHOR = "Odoo S.A."
 
 # Records Studio's own bookkeeping. It is not a code module: it is reported in the
 # Studio section and never counts as a module that declares a model or a field.
@@ -25,7 +26,7 @@ def classify(license_name, author):
     author = author or ""
     if license_name == ENTERPRISE_LICENSE:
         return ENTERPRISE
-    if "Odoo S.A." in author:
+    if ODOO_AUTHOR in author:
         return ODOO_COMMUNITY
     if "Odoo Community Association (OCA)" in author:
         return OCA
@@ -57,8 +58,26 @@ def load_modules(db, schema):
             "application": bool(application),
             "version": version or "",
             "category": classify(license_name, author),
+            # Author strings themselves are not kept: they are never reported.
+            "by_odoo": ODOO_AUTHOR in (author or ""),
         }
     return modules
+
+
+def apply_license_exceptions(modules, series, exceptions):
+    """Treat listed Community modules that declare the Enterprise licence as Community.
+
+    All of these must hold: the module is listed for this version, Odoo S.A. is an
+    author, and its licence is OEEL-1. Reclassifies in place and returns
+    ``{name: entry}`` for the modules concerned.
+    """
+    reclassified = {}
+    for name, info in modules.items():
+        entry = exceptions.get((name, series))
+        if entry and info["by_odoo"] and info["license"] == ENTERPRISE_LICENSE:
+            info["category"] = ODOO_COMMUNITY
+            reclassified[name] = entry
+    return reclassified
 
 
 def load_dependencies(db, modules):

@@ -7,7 +7,13 @@ import pytest
 from psycopg2.extensions import make_dsn
 
 from edition_readiness.cli import connect, data_path
-from edition_readiness.core import AuditOptions, load_mapping, load_weights, run_audit
+from edition_readiness.core import (
+    AuditOptions,
+    load_license_exceptions,
+    load_mapping,
+    load_weights,
+    run_audit,
+)
 from tests.fixtures.demo_db import DEFAULT_ADMIN_DSN, build_demo_database, drop_database
 
 ADMIN_DSN = os.environ.get("EDITION_READINESS_TEST_DSN", DEFAULT_ADMIN_DSN)
@@ -65,10 +71,25 @@ def weights():
 
 
 @pytest.fixture(scope="session")
+def license_exceptions():
+    return load_license_exceptions(data_path("ce_license_exceptions.csv"))
+
+
+@pytest.fixture(scope="session")
 def demo_dsns(admin_dsn):
     """One database per version, shared by tests that only read."""
     names = {version: "er_test_v%s" % version[:2] for version in VERSIONS}
     dsns = {v: build_demo_database(admin_dsn, v, name) for v, name in names.items()}
+    yield dsns
+    for name in names.values():
+        drop_database(admin_dsn, name)
+
+
+@pytest.fixture(scope="session")
+def community_dsns(admin_dsn):
+    """Made-up Community databases with accounting and licensed Community modules."""
+    names = {version: "er_test_ce_v%s" % version[:2] for version in VERSIONS}
+    dsns = {v: build_demo_database(admin_dsn, v, name, "community") for v, name in names.items()}
     yield dsns
     for name in names.values():
         drop_database(admin_dsn, name)
@@ -82,10 +103,13 @@ def scratch_dsn(admin_dsn):
 
 
 @pytest.fixture(scope="session")
-def scan(mapping, weights):
-    """``scan(dsn, ...)`` through the same connection the command line uses."""
+def scan(mapping, weights, license_exceptions):
+    """``scan(dsn, ...)`` through the same connection the command line uses.
 
-    def run(dsn, estimate_counts=False, timeout=60, wrap=None):
+    ``exceptions`` replaces the bundled licence exceptions; ``{}`` applies none.
+    """
+
+    def run(dsn, estimate_counts=False, timeout=60, wrap=None, exceptions=None):
         connection = connect(dsn, timeout)
         try:
             with connection.cursor() as cursor:
@@ -94,6 +118,7 @@ def scan(mapping, weights):
                     mapping,
                     weights,
                     AuditOptions(estimate_counts=estimate_counts),
+                    license_exceptions=license_exceptions if exceptions is None else exceptions,
                 )
         finally:
             connection.close()

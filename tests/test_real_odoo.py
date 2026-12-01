@@ -24,9 +24,14 @@ from .readme import readonly_role_statements
 pytestmark = pytest.mark.slow
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-APPS = "base,web,mail,sale_management,account,stock,project"
-# Modules of the Community images whose manifest declares OEEL-1.
-LICENSED_IN_COMMUNITY_IMAGE = {"account_payment_term", "l10n_it_edi_website_sale"}
+# l10n_it_edi and website_sale make Odoo install l10n_it_edi_website_sale by itself.
+APPS = "base,web,mail,sale_management,account,stock,project,l10n_it_edi,website_sale"
+# Modules of these Community images whose manifest declares OEEL-1, once APPS are
+# installed. Written out here independently of the bundled exception list.
+LICENSED_IN_COMMUNITY_IMAGE = {
+    "16": ["l10n_it_edi_website_sale"],
+    "17": ["account_payment_term", "l10n_it_edi_website_sale"],
+}
 ROLE = "er_test_real_ro"
 
 
@@ -82,7 +87,7 @@ def one(dsn, sql, params=None):
     return query(dsn, sql, params)[0][0]
 
 
-def cli_scan(dsn, folder, name):
+def cli_scan(dsn, folder, name, *extra):
     path = folder / ("%s.json" % name)
     completed = subprocess.run(
         [
@@ -96,6 +101,7 @@ def cli_scan(dsn, folder, name):
             str(path),
             "--out",
             str(folder / ("%s.html" % name)),
+            *extra,
         ],
         capture_output=True,
         text=True,
@@ -179,23 +185,47 @@ def test_against_real_community_schema(series, database_server, tmp_path):
         marked_line(odoo_shell(series, database, "orm_setup.py"), "TAG_PARENT_VIEW")
     )
 
-    # 1. A real Community database: nothing may be reported as removed, apart from what
-    #    modules of the image that declare OEEL-1 add.
+    # 1. A real Community database: Community, nothing removed, no effort figure.
+    licensed = LICENSED_IN_COMMUNITY_IMAGE[series]
     before = cli_scan(dsn, tmp_path, "community")
-    licensed = {m["module"] for m in before["modules"] if m["category"] == "enterprise"}
-    assert licensed <= LICENSED_IN_COMMUNITY_IMAGE, licensed
+    # Matching in a real database also proves the author condition: these manifests
+    # name no author, and Odoo records "Odoo S.A." for them.
+    assert [m["module"] for m in before["reclassified_modules"]] == licensed
     assert before["overview"]["series"] == "%s.0" % series
-    assert before["overview"]["edition"] == ("unclear" if licensed else "community")
+    assert before["overview"]["edition"] == "community"
+    assert before["summary"]["enterprise_modules"] == 0
+    assert before["summary"]["effort_low_h"] is None
+    assert before["effort"]["applicable"] is False and before["effort"]["lines"] == []
     assert before["dependent_modules"] == []
-    assert before["removed_models"] == []
-    for field in before["removed_fields"]:
-        assert set(field["declared_by"]) <= licensed, field
-    unexpected = {
-        m["module"]: m["category"]
-        for m in before["modules"]
-        if m["category"] not in ("odoo_community", "enterprise")
+    assert before["removed_models"] == [] and before["removed_fields"] == []
+    assert before["warnings"] == []
+    # Some official modules (mostly localisations) name another author. By the rule
+    # based on the author they are not shown as Odoo Community; nothing else may be.
+    other_author = {
+        row[0]
+        for row in query(
+            dsn,
+            "SELECT name FROM ir_module_module WHERE state = 'installed' "
+            "AND coalesce(author, '') NOT LIKE %s",
+            ("%Odoo S.A.%",),
+        )
     }
-    assert unexpected == {}
+    not_odoo = {m["module"] for m in before["modules"] if m["category"] != "odoo_community"}
+    assert not_odoo == other_author and "l10n_it" in other_author
+    assert not other_author & set(licensed)
+
+    # Without the exceptions, the same real database shows the false positive.
+    header = tmp_path / "no_exceptions.csv"
+    header.write_text("module,versions,reason,evidence,checked\n", encoding="utf-8")
+    raw = cli_scan(dsn, tmp_path, "unfiltered", "--license-exceptions", str(header))
+    assert raw["overview"]["edition"] == "unclear"
+    assert [m["module"] for m in raw["modules"] if m["category"] == "enterprise"] == licensed
+    assert raw["summary"]["effort_low_h"] > 0
+    print(
+        "series %s without exceptions: %g-%g h"
+        % (series, raw["summary"]["effort_low_h"], raw["summary"]["effort_high_h"])
+    )
+
     assert [m["model"] for m in before["studio"]["models"]] == ["x_demo_asset"]
     manual = {(f["model"], f["field"]) for f in before["studio"]["fields"]}
     assert {
@@ -213,7 +243,8 @@ def test_against_real_community_schema(series, database_server, tmp_path):
         after = cli_scan(
             make_dsn(dsn, user=ROLE, password="er_test_password"), tmp_path, "enterprise"
         )
-        check_enterprise(dsn, after, licensed)
+        check_enterprise(dsn, after)
+        assert [m["module"] for m in after["reclassified_modules"]] == licensed
 
         # 3. The same core on env.cr inside Odoo gives the same answer.
         output = odoo_shell(series, database, "run_core_in_odoo.py")
@@ -226,9 +257,11 @@ def test_against_real_community_schema(series, database_server, tmp_path):
     drop_database(DEFAULT_ADMIN_DSN, database)
 
 
-def check_enterprise(dsn, after, licensed):
-    assert after["warnings"] == [] or licensed, after["warnings"]
+def check_enterprise(dsn, after):
+    assert after["warnings"] == [], after["warnings"]
     assert after["overview"]["edition"] == "enterprise"
+    enterprise = [m["module"] for m in after["modules"] if m["category"] == "enterprise"]
+    assert enterprise == ["demo_ee_app", "web_enterprise"]
     assert [m["module"] for m in after["dependent_modules"]] == ["demo_dependent"]
 
     models = {m["model"]: m for m in after["removed_models"]}

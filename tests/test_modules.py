@@ -116,10 +116,12 @@ def test_overview(version, result):
     assert overview.edition == "enterprise"
     assert overview.enterprise_license_installed is True
     assert overview.web_enterprise_installed is True
-    assert overview.installed_modules == 23
+    # Version 16 has one Community module licensed OEEL-1, version 17 has two.
+    licensed_community = {"16.0": 1, "17.0": 2}[version]
+    assert overview.installed_modules == 23 + licensed_community
     assert overview.modules_by_category == {
         "enterprise": 11,
-        "odoo_community": 7,
+        "odoo_community": 7 + licensed_community,
         "oca": 1,
         "third_party_proprietary": 1,
         "custom_or_other": 3,
@@ -219,11 +221,11 @@ def test_community_database(scratch_dsn, scan):
     assert result.summary.enterprise_modules == 0
     assert result.dependent_modules == []
     assert result.removed_models == [] and result.removed_fields == []
-    assert result.effort["lines"] == [] and result.summary.effort_high_h == 0
+    assert result.effort["lines"] == [] and result.summary.effort_high_h is None
 
 
 def test_lone_licensed_module_is_not_called_enterprise(scratch_dsn, scan):
-    """Some Community packages ship a module whose manifest declares OEEL-1."""
+    """A module declaring OEEL-1 that no exception covers, and nothing else of Enterprise."""
     admin_execute(
         scratch_dsn,
         "UPDATE ir_module_module SET state = 'uninstalled' "
@@ -233,7 +235,7 @@ def test_lone_licensed_module_is_not_called_enterprise(scratch_dsn, scan):
     assert result.overview.edition == "unclear"
     assert result.overview.enterprise_license_installed is True
     assert result.overview.web_enterprise_installed is False
-    assert any("web_gantt" in w and "Community packages" in w for w in result.warnings)
+    assert any("web_gantt" in w and "do not match the list" in w for w in result.warnings)
 
 
 def test_untested_version_is_flagged(scratch_dsn, scan):

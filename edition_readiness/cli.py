@@ -9,7 +9,14 @@ from datetime import datetime, timezone
 import psycopg2
 
 from . import TOOL_NAME, __version__
-from .core import AuditError, AuditOptions, load_mapping, load_weights, run_audit
+from .core import (
+    AuditError,
+    AuditOptions,
+    load_license_exceptions,
+    load_mapping,
+    load_weights,
+    run_audit,
+)
 from .report import BRANDING_MODES, build_document, render_html, to_json
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
@@ -66,6 +73,11 @@ def build_parser():
     scan.add_argument("--mapping", metavar="FILE.csv", help="replace the built-in mapping table")
     scan.add_argument("--weights", metavar="FILE.json", help="replace the built-in effort weights")
     scan.add_argument(
+        "--license-exceptions",
+        metavar="FILE.csv",
+        help="replace the built-in list of Community modules that declare licence OEEL-1",
+    )
+    scan.add_argument(
         "--timeout",
         type=_positive_seconds,
         default=DEFAULT_TIMEOUT_SECONDS,
@@ -104,6 +116,9 @@ def scan(args):
     try:
         mapping = load_mapping(args.mapping or data_path("ee_ce_map.csv"))
         weights = load_weights(args.weights or data_path("effort_weights.json"))
+        license_exceptions = load_license_exceptions(
+            args.license_exceptions or data_path("ce_license_exceptions.csv")
+        )
     except AuditError as exc:
         return _fail(str(exc))
     with open(data_path("branding.json"), encoding="utf-8") as handle:
@@ -116,7 +131,11 @@ def scan(args):
     try:
         with connection.cursor() as cursor:
             result = run_audit(
-                cursor, mapping, weights, AuditOptions(estimate_counts=args.estimate_counts)
+                cursor,
+                mapping,
+                weights,
+                AuditOptions(estimate_counts=args.estimate_counts),
+                license_exceptions=license_exceptions,
             )
     except AuditError as exc:
         return _fail(str(exc))
@@ -151,10 +170,18 @@ def scan(args):
             summary.dependent_modules,
         )
     )
-    print(
-        "Indicative effort: %g-%g h (fixed price is set after the audit)"
-        % (summary.effort_low_h, summary.effort_high_h)
-    )
+    if summary.effort_low_h is None:
+        print("Effort estimate: not applicable (no Enterprise module installed)")
+    else:
+        print(
+            "Indicative effort: %g-%g h (fixed price is set after the audit)"
+            % (summary.effort_low_h, summary.effort_high_h)
+        )
+    if result.reclassified_modules:
+        print(
+            "Treated as Community although licensed OEEL-1: %s"
+            % ", ".join(m.module for m in result.reclassified_modules)
+        )
     for warning in result.warnings:
         print("Note: %s" % warning)
     for label, path in (("HTML report", args.out), ("JSON data", args.json_path)):

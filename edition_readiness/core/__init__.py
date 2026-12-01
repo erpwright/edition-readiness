@@ -16,13 +16,16 @@ cursor and an Odoo ``env.cr`` both work.
 from .audit import AuditOptions, run_audit
 from .effort import load_weights, parse_weights
 from .errors import AuditError
+from .license_exceptions import load_license_exceptions, parse_license_exceptions
 from .mapping import load_mapping, parse_mapping
 
 __all__ = [
     "AuditError",
     "AuditOptions",
+    "load_license_exceptions",
     "load_mapping",
     "load_weights",
+    "parse_license_exceptions",
     "parse_mapping",
     "parse_weights",
     "run_audit",

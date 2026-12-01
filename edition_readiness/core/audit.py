@@ -12,7 +12,9 @@ from .modules import (
     CATEGORIES,
     ENTERPRISE,
     ENTERPRISE_LICENSE,
+    ODOO_COMMUNITY,
     STUDIO_MODULE,
+    apply_license_exceptions,
     dependents_of,
     load_dependencies,
     load_modules,
@@ -27,6 +29,7 @@ from .results import (
     DependentModule,
     ModuleInfo,
     Overview,
+    ReclassifiedModule,
     RemovedField,
     RemovedModel,
     Summary,
@@ -55,18 +58,24 @@ def series_of(version):
     return "%s.%s" % match.groups() if match else ""
 
 
-def run_audit(cursor, mapping, weights, options=None, isolate=None):
+def run_audit(cursor, mapping, weights, options=None, isolate=None, *, license_exceptions):
     """Audit the database behind ``cursor`` and return an :class:`AuditResult`.
 
     ``mapping`` comes from :func:`parse_mapping`, ``weights`` from
     :func:`parse_weights`. See :class:`~.db.Database` for ``isolate``.
+
+    ``license_exceptions`` comes from :func:`parse_license_exceptions`. It is
+    required so that a host cannot leave it out by accident and report Community
+    modules as Enterprise; pass ``{}`` to apply no exception.
     """
-    return _Audit(cursor, mapping, weights, options or AuditOptions(), isolate).run()
+    audit = _Audit(cursor, mapping, weights, license_exceptions, options or AuditOptions(), isolate)
+    return audit.run()
 
 
 class _Audit:
-    def __init__(self, cursor, mapping, weights, options, isolate):
+    def __init__(self, cursor, mapping, weights, license_exceptions, options, isolate):
         self.mapping = mapping
+        self.license_exceptions = license_exceptions
         self.weights = effort.parse_weights(weights)
         self.options = options
         self.db = Database(cursor, isolate)
@@ -81,6 +90,11 @@ class _Audit:
         self.modules = load_modules(self.db, self.schema)
         if "base" not in self.modules:
             raise AuditError("Module base is not installed: this is not an Odoo database.")
+        self.series = series_of(self.modules["base"]["version"])
+        # Before anything else: it decides what counts as Enterprise from here on.
+        self.reclassified = apply_license_exceptions(
+            self.modules, self.series, self.license_exceptions
+        )
         self.graph = load_dependencies(self.db, self.modules)
         self.real_modules = set(self.modules) - {STUDIO_MODULE}
         self.enterprise = {
@@ -100,8 +114,22 @@ class _Audit:
         related = self.related.get(module)
         return related[0] if related else None
 
+    def _reclassified_modules(self):
+        return [
+            ReclassifiedModule(
+                module=name,
+                title=self.modules[name]["title"],
+                declared_license=self.modules[name]["license"],
+                treated_as=ODOO_COMMUNITY,
+                reason=entry["reason"],
+                evidence=entry["evidence"],
+                checked=entry["checked"],
+            )
+            for name, entry in sorted(self.reclassified.items())
+        ]
+
     def _overview(self):
-        series = series_of(self.modules["base"]["version"])
+        series = self.series
         if series not in TESTED_SERIES:
             self.notices.add(
                 "Version %s has not been tested. This release is tested on %s only; "
@@ -117,8 +145,8 @@ class _Audit:
             edition = EDITION_UNCLEAR
             self.notices.add(
                 "Module(s) licensed %s are installed (%s), but web_enterprise is not and none "
-                "of them is an application. Some Community packages contain modules whose "
-                "manifest declares this licence. Review them before treating this database as "
+                "of them is an application. They do not match the list of Community modules "
+                "that declare this licence. Review them before treating this database as "
                 "Enterprise." % (ENTERPRISE_LICENSE, ", ".join(sorted(self.enterprise)))
             )
         else:
@@ -540,6 +568,7 @@ class _Audit:
                 for name, info in sorted(self.modules.items())
                 if name in self.real_modules
             ],
+            reclassified_modules=self._reclassified_modules(),
             enterprise_applications=applications,
             enterprise_technical_modules=technical,
             dependent_modules=dependents,

@@ -9,6 +9,7 @@ none of it ever reaches a report.
 Run as a script to build a demo database:
 
     python tests/fixtures/demo_db.py --version 17
+    python tests/fixtures/demo_db.py --version 17 --edition community
 """
 
 import argparse
@@ -22,6 +23,7 @@ from psycopg2.extras import Json
 
 DEFAULT_ADMIN_DSN = "postgresql://postgres:postgres@127.0.0.1:55432/postgres"
 VERSIONS = {"16.0": "16", "17.0": "17"}
+EDITIONS = ("enterprise", "community")
 # The builder removes and recreates its target, so it refuses any other name.
 SAFE_DATABASE_NAME = re.compile(r"er_(demo|test)_[a-z0-9_]+")
 
@@ -57,7 +59,8 @@ CREATE TABLE ir_config_parameter (id serial PRIMARY KEY, key varchar, value text
 DATA_TABLES = """
 CREATE TABLE res_partner (
     id serial PRIMARY KEY, name varchar, phone varchar, x_studio_loyalty_tier varchar,
-    x_legacy_code varchar, demo_escalation_code varchar);
+    x_legacy_code varchar, demo_escalation_code varchar, demo_it_checkout_code varchar);
+CREATE TABLE account_payment_term_line (id serial PRIMARY KEY, demo_days_offset integer);
 CREATE TABLE sale_order (
     id serial PRIMARY KEY, name varchar, partner_id integer, subscription_state varchar,
     subscription_end_reason varchar);
@@ -156,6 +159,18 @@ MODULES = [
         ["stock", "web_enterprise"],
     ),
     ("planning", "Demo Planning (not installed)", ODOO, "OEEL-1", True, "uninstalled", ["web"]),
+    # Community modules whose manifest declares OEEL-1, as in the official images.
+    # Only the module names and that licence mirror them; everything else is made up.
+    ("account_payment_term", "Demo Payment Terms", ODOO, "OEEL-1", False, "installed", ["account"]),
+    (
+        "l10n_it_edi_website_sale",
+        "Demo Italian Checkout",
+        ODOO,
+        "OEEL-1",
+        False,
+        "installed",
+        ["account", "sale"],
+    ),
     # Community, third-party and custom modules.
     ("web_responsive", "Web Responsive", OCA_AUTHOR, "LGPL-3", False, "installed", ["web"]),
     (
@@ -206,6 +221,12 @@ MODULES = [
     ),
 ]
 
+COMMUNITY_LICENSED_AS_ENTERPRISE = ("account_payment_term", "l10n_it_edi_website_sale")
+# Modules that do not exist in every version.
+ONLY_IN_VERSION = {"account_payment_term": ("17.0",)}
+# The Community database has a custom module built on one of the modules above.
+COMMUNITY_CUSTOM_DEPENDS_ON = {"16.0": "l10n_it_edi_website_sale", "17.0": "account_payment_term"}
+
 # model, label, transient, state, declaring modules in installation order
 MODELS = [
     (
@@ -225,6 +246,13 @@ MODELS = [
     ),
     ("account.move", "Journal Entry", False, "base", ["account", "account_accountant"]),
     ("account.report", "Accounting Report", False, "base", ["account", "account_reports"]),
+    (
+        "account.payment.term.line",
+        "Payment Terms Line",
+        False,
+        "base",
+        ["account", "account_payment_term"],
+    ),
     ("stock.picking", "Transfer", False, "base", ["stock"]),
     ("project.project", "Project", False, "base", ["project"]),
     ("base.language.install", "Install Language", True, "base", ["base"]),
@@ -298,6 +326,24 @@ FIELDS = [
         ["account_accountant"],
     ),
     ("account.report", "name", "char", "base", True, None, ["account", "account_reports"]),
+    (
+        "account.payment.term.line",
+        "demo_days_offset",
+        "integer",
+        "base",
+        True,
+        None,
+        ["account_payment_term"],
+    ),
+    (
+        "res.partner",
+        "demo_it_checkout_code",
+        "char",
+        "base",
+        True,
+        None,
+        ["l10n_it_edi_website_sale"],
+    ),
     ("mail.thread", "documents_thread_flag", "boolean", "base", True, None, ["documents"]),
     ("base.language.install", "helpdesk_flag", "boolean", "base", True, None, ["helpdesk"]),
     ("helpdesk.ticket", "name", "char", "base", True, None, ["helpdesk"]),
@@ -323,6 +369,8 @@ SELECT 'SENTINEL-ORDER-' || i, 1 + i % 200,
 FROM generate_series(1, 600) AS i;
 
 INSERT INTO account_move (name) SELECT 'SENTINEL-MOVE-' || i FROM generate_series(1, 100) AS i;
+INSERT INTO account_payment_term_line (demo_days_offset) SELECT i FROM generate_series(1, 6) AS i;
+UPDATE res_partner SET demo_it_checkout_code = 'SENTINEL-CHECKOUT' WHERE id <= 20;
 
 INSERT INTO helpdesk_ticket (name, x_studio_priority_note)
 SELECT 'SENTINEL-TICKET Demo Co outage ' || i, CASE WHEN i <= 40 THEN 'SENTINEL-NOTE' END
@@ -370,10 +418,54 @@ def _translated(text):
     return Json(text if isinstance(text, dict) else {"en_US": text})
 
 
+def _catalog(version, edition):
+    """The modules, models and fields of one demo database."""
+    modules = [m for m in MODULES if version in ONLY_IN_VERSION.get(m[0], VERSIONS)]
+    if edition == "community":
+        # No Enterprise module, nothing that depends on one, and no Studio.
+        left_out = ("demo_helpdesk_extra", "demo_reporting", "studio_customization")
+        modules = [
+            m
+            for m in modules
+            if (m[3] != "OEEL-1" or m[0] in COMMUNITY_LICENSED_AS_ENTERPRISE)
+            and m[0] not in left_out
+        ]
+        modules.append(
+            (
+                "demo_term_extra",
+                "Demo Term Extra",
+                DEMO_AUTHOR,
+                "LGPL-3",
+                False,
+                "installed",
+                [COMMUNITY_CUSTOM_DEPENDS_ON[version]],
+            )
+        )
+    present = {m[0] for m in modules}
+    community = edition == "community"
+
+    models = []
+    for model, label, transient, state, declaring in MODELS:
+        declaring = [m for m in declaring if m in present]
+        if (declaring or state == "manual") and not (community and model == "x_demo_asset"):
+            models.append((model, label, transient, state, declaring))
+    model_names = {m[0] for m in models}
+
+    fields = []
+    for model, field, ttype, state, store, relation_table, declaring in FIELDS:
+        declaring = [m for m in declaring if m in present]
+        if community and field.startswith("x_studio_"):
+            continue
+        if model in model_names and (declaring or state == "manual"):
+            fields.append((model, field, ttype, state, store, relation_table, declaring))
+    return modules, models, fields
+
+
 class _Builder:
-    def __init__(self, cursor, version):
+    def __init__(self, cursor, version, edition):
         self.cursor = cursor
         self.version = version
+        self.module_list, self.model_list, self.field_list = _catalog(version, edition)
 
     def insert(self, table, **values):
         columns = ", ".join(values)
@@ -389,7 +481,7 @@ class _Builder:
 
     def modules(self):
         ids = {}
-        for name, title, author, license_name, application, state, _depends in MODULES:
+        for name, title, author, license_name, application, state, _depends in self.module_list:
             installed = state != "uninstalled"
             ids[name] = self.insert(
                 "ir_module_module",
@@ -401,13 +493,13 @@ class _Builder:
                 state=state,
                 latest_version="%s.1.3" % self.version if installed else None,
             )
-        for name, *_rest, depends in MODULES:
+        for name, *_rest, depends in self.module_list:
             for dependency in depends:
                 self.insert("ir_module_module_dependency", module_id=ids[name], name=dependency)
 
     def models_and_fields(self):
         model_ids = {}
-        for model, label, transient, state, declaring in MODELS:
+        for model, label, transient, state, declaring in self.model_list:
             model_ids[model] = self.insert(
                 "ir_model",
                 model=model,
@@ -419,7 +511,7 @@ class _Builder:
                 name = "model_%s" % model.replace(".", "_")
                 self.xmlid(module, name, "ir.model", model_ids[model])
         self.field_ids = {}
-        for model, field, ttype, state, store, relation_table, declaring in FIELDS:
+        for model, field, ttype, state, store, relation_table, declaring in self.field_list:
             field_id = self.insert(
                 "ir_model_fields",
                 model=model,
@@ -510,10 +602,12 @@ def drop_database(admin_dsn, dbname):
         connection.close()
 
 
-def build_demo_database(admin_dsn, version, dbname):
+def build_demo_database(admin_dsn, version, dbname, edition="enterprise"):
     """(Re)build ``dbname`` and return a connection string for it."""
     if version not in VERSIONS:
         raise ValueError("version must be one of %s" % ", ".join(VERSIONS))
+    if edition not in EDITIONS:
+        raise ValueError("edition must be one of %s" % ", ".join(EDITIONS))
     drop_database(admin_dsn, dbname)
     connection = psycopg2.connect(admin_dsn)
     connection.autocommit = True
@@ -529,9 +623,11 @@ def build_demo_database(admin_dsn, version, dbname):
         with connection, connection.cursor() as cursor:
             cursor.execute(CATALOG)
             cursor.execute(DATA_TABLES)
-            builder = _Builder(cursor, version)
+            builder = _Builder(cursor, version, edition)
             builder.modules()
-            builder.studio(builder.models_and_fields())
+            model_ids = builder.models_and_fields()
+            if edition == "enterprise":
+                builder.studio(model_ids)
             cursor.execute(ROWS)
     finally:
         connection.close()
@@ -541,16 +637,19 @@ def build_demo_database(admin_dsn, version, dbname):
 def main():
     parser = argparse.ArgumentParser(description="Build a made-up demo database.")
     parser.add_argument("--version", choices=["16", "17"], default="17")
-    parser.add_argument("--dbname", help="default: er_demo_v<version>")
+    parser.add_argument("--edition", choices=EDITIONS, default="enterprise")
+    parser.add_argument("--dbname", help="default: er_demo_v<version> or er_demo_ce_v<version>")
     parser.add_argument(
         "--admin-dsn",
         default=os.environ.get("EDITION_READINESS_TEST_DSN", DEFAULT_ADMIN_DSN),
         help="a role allowed to create databases (default: the docker compose server)",
     )
     args = parser.parse_args()
-    dbname = args.dbname or "er_demo_v%s" % args.version
-    build_demo_database(args.admin_dsn, "%s.0" % args.version, dbname)
-    print(json.dumps({"database": dbname, "version": "%s.0" % args.version}))
+    prefix = "er_demo_ce_v" if args.edition == "community" else "er_demo_v"
+    dbname = args.dbname or prefix + args.version
+    series = "%s.0" % args.version
+    build_demo_database(args.admin_dsn, series, dbname, args.edition)
+    print(json.dumps({"database": dbname, "version": series, "edition": args.edition}))
 
 
 if __name__ == "__main__":

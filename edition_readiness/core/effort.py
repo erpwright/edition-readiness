@@ -5,6 +5,9 @@ import json
 from .errors import AuditError
 
 DISCLAIMER = "Indicative estimate — fixed price is set after the audit."
+NOT_APPLICABLE = (
+    "Not applicable: no Enterprise module is installed, so there is no effort to estimate."
+)
 
 _RANGE_KEYS = (
     "fixed_hours",
@@ -103,85 +106,96 @@ def estimate(weights, applications, studio_counts, dependent_modules, fields_wit
     ``applications`` are the Enterprise applications that hold data, each a dict
     with ``module``, ``mapping`` (or None), ``records`` and ``records_unknown``.
     """
-    lines = []
-    if has_ee:
-        fixed = weights["fixed_hours"]
+    if not has_ee:
+        # No figure at all, not even the fixed part or a zero.
+        return {
+            "applicable": False,
+            "note": NOT_APPLICABLE,
+            "lines": [],
+            "total_low_h": None,
+            "total_high_h": None,
+            "disclaimer": "",
+        }
+
+    fixed = weights["fixed_hours"]
+    lines = [
+        _line(
+            "fixed",
+            "Fixed part",
+            "Staging, reconciliation of figures and cut-over",
+            fixed["low"],
+            fixed["high"],
+        )
+    ]
+
+    for application in applications:
+        mapping = application["mapping"]
+        if mapping is None:
+            default = weights["ee_application_default_hours"]
+            low, high, source = default["low"], default["high"], "default"
+        else:
+            low, high = mapping["effort_low_h"], mapping["effort_high_h"]
+            source = "mapping table"
+        factor = volume_factor(application["records"], weights["data_volume_multipliers"])
+        basis = "%s (%s) × volume factor %g for %s records" % (
+            _hours_text(low, high),
+            source,
+            factor,
+            format(application["records"], ","),
+        )
+        if application["records_unknown"]:
+            basis += " (some record counts are unknown and not included)"
         lines.append(
             _line(
-                "fixed",
-                "Fixed part",
-                "Staging, reconciliation of figures and cut-over",
-                fixed["low"],
-                fixed["high"],
+                "application",
+                "Application: %s" % application["module"],
+                basis,
+                low * factor,
+                high * factor,
             )
         )
 
-        for application in applications:
-            mapping = application["mapping"]
-            if mapping is None:
-                default = weights["ee_application_default_hours"]
-                low, high, source = default["low"], default["high"], "default"
-            else:
-                low, high = mapping["effort_low_h"], mapping["effort_high_h"]
-                source = "mapping table"
-            factor = volume_factor(application["records"], weights["data_volume_multipliers"])
-            basis = "%s (%s) × volume factor %g for %s records" % (
-                _hours_text(low, high),
-                source,
-                factor,
-                format(application["records"], ","),
+    for module in dependent_modules:
+        hours = weights["dependent_module_hours"]
+        lines.append(
+            _line(
+                "dependent_module",
+                "Module depending on Enterprise: %s" % module,
+                _hours_text(hours["low"], hours["high"]),
+                hours["low"],
+                hours["high"],
             )
-            if application["records_unknown"]:
-                basis += " (some record counts are unknown and not included)"
+        )
+
+    if fields_with_data:
+        hours = weights["removed_field_with_data_hours"]
+        lines.append(
+            _line(
+                "removed_field",
+                "Removed fields holding data",
+                "%d × %s" % (fields_with_data, _hours_text(hours["low"], hours["high"])),
+                fields_with_data * hours["low"],
+                fields_with_data * hours["high"],
+            )
+        )
+
+    for kind in _STUDIO_KEYS:
+        quantity = studio_counts.get(kind, 0)
+        if quantity:
+            hours = weights["studio_item_hours"][kind]
             lines.append(
                 _line(
-                    "application",
-                    "Application: %s" % application["module"],
-                    basis,
-                    low * factor,
-                    high * factor,
+                    "studio",
+                    "Studio and manual customizations: %s" % _STUDIO_LABELS[kind],
+                    "%d × %s" % (quantity, _hours_text(hours["low"], hours["high"])),
+                    quantity * hours["low"],
+                    quantity * hours["high"],
                 )
             )
-
-        for module in dependent_modules:
-            hours = weights["dependent_module_hours"]
-            lines.append(
-                _line(
-                    "dependent_module",
-                    "Module depending on Enterprise: %s" % module,
-                    _hours_text(hours["low"], hours["high"]),
-                    hours["low"],
-                    hours["high"],
-                )
-            )
-
-        if fields_with_data:
-            hours = weights["removed_field_with_data_hours"]
-            lines.append(
-                _line(
-                    "removed_field",
-                    "Removed fields holding data",
-                    "%d × %s" % (fields_with_data, _hours_text(hours["low"], hours["high"])),
-                    fields_with_data * hours["low"],
-                    fields_with_data * hours["high"],
-                )
-            )
-
-        for kind in _STUDIO_KEYS:
-            quantity = studio_counts.get(kind, 0)
-            if quantity:
-                hours = weights["studio_item_hours"][kind]
-                lines.append(
-                    _line(
-                        "studio",
-                        "Studio and manual customizations: %s" % _STUDIO_LABELS[kind],
-                        "%d × %s" % (quantity, _hours_text(hours["low"], hours["high"])),
-                        quantity * hours["low"],
-                        quantity * hours["high"],
-                    )
-                )
 
     return {
+        "applicable": True,
+        "note": "",
         "lines": lines,
         "total_low_h": round(sum(line["low_h"] for line in lines), 2),
         "total_high_h": round(sum(line["high_h"] for line in lines), 2),

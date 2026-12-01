@@ -169,7 +169,9 @@ def test_isolate_confines_failures_in_a_transaction(scratch_dsn, mapping, weight
                     raise
                 control.execute("RELEASE SAVEPOINT audit")
 
-        result = run_audit(cursor, mapping, weights, AuditOptions(), isolate=savepoint)
+        result = run_audit(
+            cursor, mapping, weights, AuditOptions(), isolate=savepoint, license_exceptions={}
+        )
     finally:
         host.close()
         locker.close()

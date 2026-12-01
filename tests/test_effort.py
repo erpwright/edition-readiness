@@ -49,7 +49,8 @@ def test_mapping_hours_take_precedence(weights):
 
 def test_nothing_to_estimate_without_enterprise(weights):
     result = estimate(weights, [], dict(NO_STUDIO, field=3), [], 0, has_ee=False)
-    assert result["lines"] == [] and result["total_high_h"] == 0
+    assert result["lines"] == [] and result["applicable"] is False
+    assert result["total_low_h"] is None and result["total_high_h"] is None
 
 
 def test_demo_estimate_line_by_line(result):

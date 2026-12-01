@@ -9,6 +9,7 @@ import pytest
 
 from edition_readiness import TOOL_NAME, __version__
 from edition_readiness.cli import data_path
+from edition_readiness.core.effort import NOT_APPLICABLE
 from edition_readiness.report import build_document, render_html, to_json
 
 GENERATED_AT = "2026-01-01T00:00:00+00:00"
@@ -191,6 +192,7 @@ def test_json_document(document):
     assert data["tool_name"] == TOOL_NAME
     for key in (
         "overview",
+        "reclassified_modules",
         "summary",
         "modules",
         "enterprise_applications",
@@ -220,4 +222,5 @@ def test_empty_report_renders(scratch_dsn, scan):
     document = build_document(scan(scratch_dsn), TOOL_NAME, __version__, GENERATED_AT)
     page = render_html(document, "full", BRANDING)
     assert _parse(page).problems == []
-    assert "No Enterprise module is installed, so no effort is estimated." in page
+    assert NOT_APPLICABLE in page
+    assert "Next steps" in page and "fixed price" not in page

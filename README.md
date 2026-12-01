@@ -118,11 +118,14 @@ variables apply.
 | `--estimate-counts` | Estimate row and field value counts from planner statistics instead of counting. Less accurate. Attachments and messages are still counted, and an empty result is checked against the table. |
 | `--mapping FILE.csv` | Replaces the built-in table of alternatives. Same columns as [ee_ce_map.csv](edition_readiness/data/ee_ce_map.csv). |
 | `--weights FILE.json` | Replaces the effort weights. Same keys as [effort_weights.json](edition_readiness/data/effort_weights.json). |
+| `--license-exceptions FILE.csv` | Replaces the list of Community modules that declare licence OEEL-1 (see [Detection rules](#known-limitations)). Same columns as [ce_license_exceptions.csv](edition_readiness/data/ce_license_exceptions.csv). A file with only the header turns the list off. |
 
 Exit status: 0 on success, 1 if the scan failed, 2 for a command-line mistake.
 
 **The effort figures are indicative.** The built-in weights and the mapping table are
-sample values; every built-in mapping row is still a draft (`reviewed=no`).
+sample values; every built-in mapping row is still a draft (`reviewed=no`). Without any
+Enterprise module the report shows no hours at all: the estimate is "not applicable",
+and the JSON totals are `null`.
 
 ## Try it on the demo database
 
@@ -147,6 +150,18 @@ edition-readiness scan --dsn "postgresql://postgres:postgres@127.0.0.1:55432/er_
 
 Use `--version 16` and `er_demo_v16` for the version 16 variant. Expected result for
 both: 3 of 5 Enterprise applications hold data, 2 modules depend on Enterprise.
+
+A made-up Community database, with accounting and modules that declare licence OEEL-1,
+is built with `--edition community`. Expected result: edition "community", no Enterprise
+module and no effort estimate.
+
+```sh
+python tests/fixtures/demo_db.py --version 17 --edition community
+```
+
+```sh
+edition-readiness scan --dsn "postgresql://postgres:postgres@127.0.0.1:55432/er_demo_ce_v17" --out out/report_demo_ce_v17.html
+```
 
 The password above belongs to the throwaway test server, which only listens on
 localhost.
@@ -178,10 +193,12 @@ docker compose down
 
 ### Optional: check against a real Community schema
 
-This check installs Community Edition 16 and 17 with the official Docker images, creates
-manual customizations through the ORM, adds made-up Enterprise catalog entries, and
-compares the results with counts taken directly in SQL. It also runs the core inside an
-Odoo shell on `env.cr`. It takes several minutes and downloads the `odoo:16` and
+This check installs Community Edition 16 and 17 with the official Docker images,
+including the apps that bring in the Community modules declaring licence OEEL-1. It
+checks that such a database is reported as Community with no effort figure. It then
+creates manual customizations through the ORM, adds made-up Enterprise catalog entries,
+and compares the results with counts taken directly in SQL. It also runs the core inside
+an Odoo shell on `env.cr`. It takes several minutes and downloads the `odoo:16` and
 `odoo:17` images if you do not have them.
 
 ```sh
@@ -226,17 +243,35 @@ pytest -m slow
 
 **Detection rules**
 
-- Enterprise means `license = 'OEEL-1'`. Some official Community Docker images ship
-  modules whose manifest declares that licence: `account_payment_term` (installed
-  automatically with accounting) and `l10n_it_edi_website_sale` in the `odoo:17` image
-  of build 17.0-20240312, and `l10n_it_edi_website_sale` in the `odoo:16` image of build
-  16.0-20240711. They are counted as Enterprise. When nothing else points to Enterprise,
-  the edition is reported as "unclear", with a warning. The effort estimate is still
-  computed: a fresh Community 17 database with accounting from that image shows about
-  16–33 hours that do not correspond to any Enterprise application. Ignore it in that
-  case.
-- A Community module is recognised by "Odoo S.A." in its author. A custom module that
-  carries that author is classified as Community.
+- Enterprise means `license = 'OEEL-1'`, with the exception below.
+- A few modules that are part of Community declare that licence. They are listed, with
+  the evidence, in
+  [ce_license_exceptions.csv](edition_readiness/data/ce_license_exceptions.csv):
+
+  | Module | Versions | Seen in |
+  |---|---|---|
+  | `account_payment_term` (installed automatically with accounting) | 17.0 | image `odoo:17` build 17.0-20240312; branch `17.0` of odoo/odoo |
+  | `l10n_it_edi_website_sale` | 16.0, 17.0 | image `odoo:16` build 16.0-20240711; image `odoo:17` build 17.0-20240312; branches `16.0` and `17.0` of odoo/odoo |
+
+  A module is treated as Community only when all of these hold: its name and the version
+  (taken from module `base`) are listed, "Odoo S.A." is an author, and its licence is
+  OEEL-1. It is then not counted as Enterprise, nothing depends on Enterprise through
+  it, and it adds no effort. The report names every such module with the reason and the
+  evidence. This is a classification rule, not a statement about licence terms. A row
+  stays even if a later build changes the manifest, because databases installed from an
+  older build still carry the old value.
+- The list covers only what was checked: for the images, every manifest of the two
+  builds above; for the repository, only the files of the listed modules. Newer image
+  builds and the remaining manifests of the `16.0` and `17.0` branches have not been
+  scanned. Another Community module declaring OEEL-1 would be counted as Enterprise.
+  When nothing else points to Enterprise, the edition is then "unclear", with a warning,
+  and an effort estimate is shown that should be checked by hand.
+- A Community module is recognised by "Odoo S.A." in its author, which is also the
+  default for a manifest that names no author. A custom module without an author is
+  therefore classified as Community. Conversely, some official Community modules, mostly
+  localisations, name another author (for example `l10n_it`): they are shown as "custom
+  or other third party". This affects the module counts by origin, not the Enterprise
+  figures or the effort.
 - Models and fields are matched through the standard external identifiers
   (`model_<model>`, `field_<model>__<field>`) in the first schema of the search path.
 
@@ -258,24 +293,31 @@ This tool does not give legal advice and does not assess contract or licence ter
 | `edition_readiness/core/` | The audit. Standard library only; takes any DB-API cursor, including Odoo's `env.cr`. |
 | `edition_readiness/report/` | HTML and JSON rendering. Standard library only. |
 | `edition_readiness/cli.py` | Command line and the read-only connection. |
-| `edition_readiness/data/` | Mapping table, effort weights, branding. |
+| `edition_readiness/data/` | Mapping table, licence exceptions, effort weights, branding. |
 | `tests/` | Tests, the demo database builder and the optional real-schema check. |
 
 To embed the core elsewhere:
 
 ```python
-from edition_readiness.core import load_mapping, load_weights, run_audit
+from edition_readiness.core import (
+    load_license_exceptions,
+    load_mapping,
+    load_weights,
+    run_audit,
+)
 
 result = run_audit(
     env.cr,
     load_mapping(mapping_path),
     load_weights(weights_path),
+    license_exceptions=load_license_exceptions(exceptions_path),  # required
     isolate=lambda: env.cr.savepoint(flush=False),  # a timed-out count must not abort the rest
 )
 ```
 
 A host that does not use autocommit must pass `isolate`. It is also responsible for the
-read-only guarantee and the statement timeout.
+read-only guarantee and the statement timeout. `result.summary.effort_low_h` and
+`effort_high_h` are `None` when no Enterprise module is installed.
 
 ## License
 

@@ -59,8 +59,9 @@ class Summary(_Result):
     removed_fields_with_data: int
     studio_items: int
     studio_high_risk_items: int
-    effort_low_h: float
-    effort_high_h: float
+    # None when no Enterprise module is installed: there is nothing to estimate.
+    effort_low_h: Optional[float]
+    effort_high_h: Optional[float]
     incomplete: bool
 
 
@@ -72,6 +73,19 @@ class ModuleInfo(_Result):
     license: str
     application: bool
     version: str
+
+
+@dataclasses.dataclass
+class ReclassifiedModule(_Result):
+    """A module licensed OEEL-1 that the audit treats as Community, and why."""
+
+    module: str
+    title: str
+    declared_license: str
+    treated_as: str
+    reason: str
+    evidence: str
+    checked: str
 
 
 @dataclasses.dataclass
@@ -163,6 +177,7 @@ class AuditResult(_Result):
     overview: Overview
     summary: Summary
     modules: List[ModuleInfo]
+    reclassified_modules: List[ReclassifiedModule]
     enterprise_applications: List[Application]
     enterprise_technical_modules: List[TechnicalModule]
     dependent_modules: List[DependentModule]

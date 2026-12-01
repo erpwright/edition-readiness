@@ -23,7 +23,8 @@ ALTERNATIVE_SOURCES = ("core", "oca", "third_party")
 NO_MAPPING_TEXT = "No mapping yet — manual review"
 
 
-def _split(value):
+def split_list(value):
+    """The non-empty parts of a ";" separated cell."""
     return [part.strip() for part in (value or "").split(";") if part.strip()]
 
 
@@ -58,7 +59,7 @@ def _alternative(text, line):
 
 def parse_mapping(text):
     """Parse the CSV text into ``{(ee_module, version): entry}``."""
-    reader = csv.DictReader(io.StringIO(text.lstrip("﻿")))
+    reader = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
     missing = [c for c in COLUMNS if c not in (reader.fieldnames or [])]
     if missing:
         raise AuditError("Mapping file lacks column(s): %s." % ", ".join(missing))
@@ -66,7 +67,7 @@ def parse_mapping(text):
     for row in reader:
         line = reader.line_num
         module = (row.get("ee_module") or "").strip()
-        versions = _split(row.get("versions"))
+        versions = split_list(row.get("versions"))
         if not module or not versions:
             raise AuditError("Mapping line %d: ee_module and versions are required." % line)
         low = _hours(row, "effort_low_h", line)
@@ -75,7 +76,7 @@ def parse_mapping(text):
             raise AuditError("Mapping line %d: effort_low_h exceeds effort_high_h." % line)
         entry = {
             "functional_area": (row.get("functional_area") or "").strip(),
-            "alternatives": [_alternative(a, line) for a in _split(row.get("alternatives"))],
+            "alternatives": [_alternative(a, line) for a in split_list(row.get("alternatives"))],
             "coverage": _choice(row.get("coverage"), COVERAGE, "coverage", line),
             "data_migration": _choice(
                 row.get("data_migration"), DATA_MIGRATION, "data_migration", line

@@ -204,7 +204,13 @@ def _summary(document):
     with_data = str(summary["enterprise_applications_with_data"])
     if summary["enterprise_applications_unverified"]:
         with_data += " +"
-    effort_range = "%s–%s h" % (hours(summary["effort_low_h"]), hours(summary["effort_high_h"]))
+    if summary["effort_low_h"] is None:
+        effort_range = "Not applicable"
+    else:
+        effort_range = "%s–%s h" % (
+            hours(summary["effort_low_h"]),
+            hours(summary["effort_high_h"]),
+        )
     cards = [
         (overview["series"] or "unknown", "Version"),
         (_EDITIONS.get(overview["edition"], overview["edition"]), "Edition"),
@@ -238,12 +244,13 @@ def _summary(document):
             '<div class="notice"><strong>%s</strong><ul>%s</ul></div>'
             % (esc(title), "".join("<li>%s</li>" % esc(w) for w in document["warnings"]))
         )
+    reclassified = document["reclassified_modules"]
+    licensed = "yes" if overview["enterprise_license_installed"] else "no"
+    if reclassified and not summary["enterprise_modules"]:
+        licensed = "yes, only in modules treated as Community (listed below)"
     rows = [
         ["Base module version", code(overview["base_version"])],
-        [
-            "Enterprise-licensed (OEEL-1) modules installed",
-            "yes" if overview["enterprise_license_installed"] else "no",
-        ],
+        ["Enterprise-licensed (OEEL-1) modules installed", licensed],
         ["web_enterprise installed", "yes" if overview["web_enterprise_installed"] else "no"],
         ["Installed modules", number(overview["installed_modules"])],
     ]
@@ -262,7 +269,30 @@ def _summary(document):
         ["Customizations flagged high risk", number(summary["studio_high_risk_items"])],
     ]
     parts.append(table(["Detail", "Value"], rows))
+    if reclassified:
+        parts += _reclassified(reclassified)
     return section("summary", "Summary", parts)
+
+
+def _reclassified(modules):
+    return [
+        "<h3>%s</h3>" % esc("OEEL-1 modules treated as Community"),
+        paragraph(
+            "These modules declare licence OEEL-1. Their name and version are on the list of "
+            "Community modules that do so, and Odoo S.A. is their author, so they are not "
+            "counted as Enterprise and add no effort. This is how the report classifies them, "
+            "not a statement about licence terms. The reason and evidence are given so that "
+            "you can check them."
+        ),
+        table(
+            ["Module", "Reason", "Evidence", "Checked"],
+            [
+                [module_cell(m["module"], m["title"]), m["reason"], m["evidence"], m["checked"]]
+                for m in modules
+            ],
+            (3,),  # keeps the date on one line
+        ),
+    ]
 
 
 def _status_cell(application):
@@ -569,26 +599,25 @@ def _studio(document):
 
 def _effort(document):
     estimate = document["effort"]
-    parts = [paragraph(estimate["disclaimer"], "disclaimer")]
-    if estimate["lines"]:
-        parts.append(
-            table(
-                ["Line", "Basis", "Low (h)", "High (h)"],
-                [
-                    [line["item"], line["basis"], hours(line["low_h"]), hours(line["high_h"])]
-                    for line in estimate["lines"]
-                ],
-                (2, 3),
-                total=[
-                    "Total",
-                    "",
-                    hours(estimate["total_low_h"]),
-                    hours(estimate["total_high_h"]),
-                ],
-            )
-        )
-    else:
-        parts.append(paragraph("No Enterprise module is installed, so no effort is estimated."))
+    if not estimate["applicable"]:
+        return section("effort", "Effort estimate", [paragraph(estimate["note"])])
+    parts = [
+        paragraph(estimate["disclaimer"], "disclaimer"),
+        table(
+            ["Line", "Basis", "Low (h)", "High (h)"],
+            [
+                [line["item"], line["basis"], hours(line["low_h"]), hours(line["high_h"])]
+                for line in estimate["lines"]
+            ],
+            (2, 3),
+            total=[
+                "Total",
+                "",
+                hours(estimate["total_low_h"]),
+                hours(estimate["total_high_h"]),
+            ],
+        ),
+    ]
     return section("effort", "Effort estimate", parts)
 
 
@@ -597,8 +626,11 @@ def _method(document):
         "The scan reads the database catalog (installed modules, dependencies, models, fields, "
         "external identifiers and view inheritance) and counts rows. It does not retrieve "
         "record content, file names or message text, and it only runs SELECT statements.",
-        "Enterprise modules are installed modules licensed OEEL-1. A model or field is "
-        "removed when every module declaring it is an Enterprise module or depends on one.",
+        "Enterprise modules are installed modules licensed OEEL-1. The exception is a listed "
+        "Community module that declares this licence: its name and version must be on the "
+        "list and Odoo S.A. must be its author. Such modules are named in the summary.",
+        "A model or field is removed when every module declaring it is an Enterprise module or "
+        "depends on one.",
         "A technical Enterprise module is linked to the applications it depends on. Its data is "
         "counted under the nearest one; between equally near ones, under the one whose name "
         "starts the module name.",
@@ -621,6 +653,8 @@ def _method(document):
         "removed modules. View contents, relations pointing to removed models, automations, "
         "server actions, reports, filters and access rules are not analysed.",
         "Custom source code is not analysed; only declared module dependencies are.",
+        "The list of Community modules that declare licence OEEL-1 covers only what was "
+        "checked. Another such module would be counted as Enterprise.",
         "Attachment sizes come from the database. Files in the filestore are not checked.",
         "Tested on versions 16.0 and 17.0.",
         "Alternatives marked “draft mapping” have not been manually reviewed. Check that a "
@@ -638,7 +672,17 @@ def _method(document):
     )
 
 
-def _next_steps(branding):
+def _next_steps(branding, has_estimate):
+    if has_estimate:
+        invitation = (
+            "This report is an automated first pass. A manual audit reviews the mapping, "
+            "checks the data behind each figure and turns the estimate into a fixed price."
+        )
+    else:
+        invitation = (
+            "This report is an automated first pass. A manual review can check the data "
+            "behind each figure."
+        )
     contacts = [esc(branding["brand"])]
     website = branding.get("website") or ""
     if website.startswith(("https://", "http://")):
@@ -649,13 +693,7 @@ def _next_steps(branding):
     return section(
         "next-steps",
         "Next steps",
-        [
-            paragraph(
-                "This report is an automated first pass. A manual audit reviews the mapping, "
-                "checks the data behind each figure and turns the estimate into a fixed price."
-            ),
-            "<p>%s</p>" % join(contacts, " · "),
-        ],
+        [paragraph(invitation), "<p>%s</p>" % join(contacts, " · ")],
     )
 
 
@@ -685,7 +723,8 @@ def render_html(document, branding_mode="full", branding=None):
         ("method", "Method, assumptions & limitations", _method(document)),
     ]
     if branding_mode == "full" and brand:
-        sections.append(("next-steps", "Next steps", _next_steps(branding)))
+        has_estimate = document["effort"]["applicable"]
+        sections.append(("next-steps", "Next steps", _next_steps(branding, has_estimate)))
 
     toc = "".join(
         '<li><a href="#%s">%s</a></li>' % (anchor, esc(title)) for anchor, title, _body in sections

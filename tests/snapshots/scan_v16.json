@@ -10,10 +10,10 @@
     "edition": "enterprise",
     "enterprise_license_installed": true,
     "web_enterprise_installed": true,
-    "installed_modules": 23,
+    "installed_modules": 24,
     "modules_by_category": {
       "enterprise": 11,
-      "odoo_community": 7,
+      "odoo_community": 8,
       "oca": 1,
       "third_party_proprietary": 1,
       "custom_or_other": 3
@@ -136,6 +136,14 @@
       "version": "16.0.1.3"
     },
     {
+      "module": "l10n_it_edi_website_sale",
+      "title": "Demo Italian Checkout",
+      "category": "odoo_community",
+      "license": "OEEL-1",
+      "application": false,
+      "version": "16.0.1.3"
+    },
+    {
       "module": "mail",
       "title": "Discuss",
       "category": "odoo_community",
@@ -222,6 +230,17 @@
       "license": "OEEL-1",
       "application": true,
       "version": "16.0.1.3"
+    }
+  ],
+  "reclassified_modules": [
+    {
+      "module": "l10n_it_edi_website_sale",
+      "title": "Demo Italian Checkout",
+      "declared_license": "OEEL-1",
+      "treated_as": "odoo_community",
+      "reason": "Part of the Community source and images, but its manifest declares licence OEEL-1 and names no author",
+      "evidence": "Image odoo:16, build 16.0-20240711. Image odoo:17, build 17.0-20240312. Repository odoo/odoo, branches 16.0 and 17.0, addons/l10n_it_edi_website_sale/__manifest__.py",
+      "checked": "2026-12-01"
     }
   ],
   "enterprise_applications": [
@@ -1243,6 +1262,8 @@
     }
   },
   "effort": {
+    "applicable": true,
+    "note": "",
     "lines": [
       {
         "category": "fixed",
