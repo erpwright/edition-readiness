@@ -60,6 +60,11 @@ First version of the audit core and the command line.
 - The contact address `hello@erpwright.com` is set in `branding.json`. It is shown as a
   `mailto:` link in the "Next steps" section of `--branding full`, and nowhere with
   `minimal` or `none`.
+- `tools/sync_core.py`, for development only: copies `core/`, `report/` and the data files
+  into `edition_readiness_report/lib/` of a checkout of the branch `16.0` or `17.0`, where the
+  free Odoo module of the same name lives, and records the source commit and a digest in
+  `lib/SOURCE`. `--check` tells a hand edit from a sync. It stays outside the package, the
+  wheel and the source distribution.
 - Demo database builder, tests, and an optional check against a real Community schema.
 
 ### Changed
