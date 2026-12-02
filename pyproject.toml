@@ -15,7 +15,7 @@ license-files = ["LICENSE", "LICENSE.GPL-3"]
 authors = [{ name = "ERPwright" }]
 requires-python = ">=3.10"
 dependencies = ["psycopg2-binary>=2.9"]
-keywords = ["edition readiness", "upgrade readiness", "audit", "postgresql"]
+keywords = ["odoo", "edition readiness", "upgrade readiness", "audit", "postgresql"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",

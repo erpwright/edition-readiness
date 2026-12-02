@@ -9,6 +9,7 @@ from psycopg2.extensions import make_dsn
 from edition_readiness.cli import connect, data_path
 from edition_readiness.core import (
     AuditOptions,
+    load_ce_modules,
     load_license_exceptions,
     load_mapping,
     load_weights,
@@ -71,6 +72,11 @@ def weights():
 
 
 @pytest.fixture(scope="session")
+def ce_modules():
+    return load_ce_modules(data_path("ce_modules.json"))
+
+
+@pytest.fixture(scope="session")
 def license_exceptions():
     return load_license_exceptions(data_path("ce_license_exceptions.csv"))
 
@@ -103,13 +109,14 @@ def scratch_dsn(admin_dsn):
 
 
 @pytest.fixture(scope="session")
-def scan(mapping, weights, license_exceptions):
+def scan(mapping, weights, license_exceptions, ce_modules):
     """``scan(dsn, ...)`` through the same connection the command line uses.
 
-    ``exceptions`` replaces the bundled licence exceptions; ``{}`` applies none.
+    ``exceptions`` replaces the bundled licence exceptions and ``official`` the bundled
+    list of official Community modules; ``{}`` applies none.
     """
 
-    def run(dsn, estimate_counts=False, timeout=60, wrap=None, exceptions=None):
+    def run(dsn, estimate_counts=False, timeout=60, wrap=None, exceptions=None, official=None):
         connection = connect(dsn, timeout)
         try:
             with connection.cursor() as cursor:
@@ -119,6 +126,7 @@ def scan(mapping, weights, license_exceptions):
                     weights,
                     AuditOptions(estimate_counts=estimate_counts),
                     license_exceptions=license_exceptions if exceptions is None else exceptions,
+                    ce_modules=ce_modules if official is None else official,
                 )
         finally:
             connection.close()

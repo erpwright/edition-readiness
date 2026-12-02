@@ -14,6 +14,7 @@ from .modules import (
     ENTERPRISE_LICENSE,
     ODOO_COMMUNITY,
     STUDIO_MODULE,
+    apply_ce_modules,
     apply_license_exceptions,
     dependents_of,
     load_dependencies,
@@ -53,12 +54,23 @@ class AuditOptions:
     estimate_counts: bool = False
 
 
+def _any_present(*counts):
+    return any(c is not None and c.present is True for c in counts)
+
+
+def _same(storage, count, size, note):
+    """A field whose stored and filled counts are the same figure."""
+    return (storage, count, count, size, note)
+
+
 def series_of(version):
     match = re.search(r"(\d+)\.(\d+)", version or "")
     return "%s.%s" % match.groups() if match else ""
 
 
-def run_audit(cursor, mapping, weights, options=None, isolate=None, *, license_exceptions):
+def run_audit(
+    cursor, mapping, weights, options=None, isolate=None, *, license_exceptions, ce_modules
+):
     """Audit the database behind ``cursor`` and return an :class:`AuditResult`.
 
     ``mapping`` comes from :func:`parse_mapping`, ``weights`` from
@@ -66,16 +78,21 @@ def run_audit(cursor, mapping, weights, options=None, isolate=None, *, license_e
 
     ``license_exceptions`` comes from :func:`parse_license_exceptions`. It is
     required so that a host cannot leave it out by accident and report Community
-    modules as Enterprise; pass ``{}`` to apply no exception.
+    modules as Enterprise; pass ``{}`` to apply no exception. ``ce_modules`` comes from
+    :func:`parse_ce_modules`, for the same reason: without it, official Community modules
+    whose author is not Odoo S.A. are not recognised. Pass ``{}`` to recognise by author only.
     """
-    audit = _Audit(cursor, mapping, weights, license_exceptions, options or AuditOptions(), isolate)
+    audit = _Audit(
+        cursor, mapping, weights, license_exceptions, ce_modules, options or AuditOptions(), isolate
+    )
     return audit.run()
 
 
 class _Audit:
-    def __init__(self, cursor, mapping, weights, license_exceptions, options, isolate):
+    def __init__(self, cursor, mapping, weights, license_exceptions, ce_modules, options, isolate):
         self.mapping = mapping
         self.license_exceptions = license_exceptions
+        self.ce_modules = ce_modules
         self.weights = effort.parse_weights(weights)
         self.options = options
         self.db = Database(cursor, isolate)
@@ -95,6 +112,10 @@ class _Audit:
         self.reclassified = apply_license_exceptions(
             self.modules, self.series, self.license_exceptions
         )
+        self.ce_entry = self.ce_modules.get(self.series)
+        self.recognised_by_name = (
+            apply_ce_modules(self.modules, self.ce_entry["modules"]) if self.ce_entry else []
+        )
         self.graph = load_dependencies(self.db, self.modules)
         self.real_modules = set(self.modules) - {STUDIO_MODULE}
         self.enterprise = {
@@ -113,6 +134,30 @@ class _Audit:
             return module
         related = self.related.get(module)
         return related[0] if related else None
+
+    def _ce_module_list(self):
+        entry = self.ce_entry
+        if entry is None:
+            return {
+                "available": False,
+                "series": self.series,
+                "source": "",
+                "branch": "",
+                "commit": "",
+                "fetched": "",
+                "listed_modules": 0,
+                "recognised_by_name": [],
+            }
+        return {
+            "available": True,
+            "series": self.series,
+            "source": entry["source"],
+            "branch": entry["branch"],
+            "commit": entry["commit"],
+            "fetched": entry["fetched"],
+            "listed_modules": len(entry["modules"]),
+            "recognised_by_name": self.recognised_by_name,
+        }
 
     def _reclassified_modules(self):
         return [
@@ -250,6 +295,7 @@ class _Audit:
         self.removed_model_names = set(removed)
         persistent = [removed[m] for m in sorted(removed) if not removed[m]["transient"]]
         names = [info["model"] for info in persistent]
+        self.counter.known_models = names
         attachments = self._attachments_by_model(names)
         messages = self._messages_by_model(names)
 
@@ -259,11 +305,11 @@ class _Audit:
             table = catalog.table_name(model)
             status = self._table_status(table)
             if status == TABLE_OK:
-                rows = self.counter.table_rows(table)
+                rows, user_rows = self.counter.table_counts(table, model)
             elif status == NO_ACCESS:
-                rows = self.counter.unreadable(table)
+                rows = user_rows = self.counter.unreadable(table)
             else:
-                rows = None
+                rows = user_rows = None
             if attachments is None:
                 attachment_count, attachment_bytes = Count(problem=_UNKNOWN), None
             else:
@@ -273,9 +319,8 @@ class _Audit:
                 message_count = Count(problem=_UNKNOWN)
             else:
                 message_count = Count.exact(messages.get(model, 0))
-            has_data = any(
-                c is not None and c.present is True for c in (rows, attachment_count, message_count)
-            )
+            has_stored_data = _any_present(rows, attachment_count, message_count)
+            has_data = _any_present(user_rows, attachment_count, message_count)
             result = RemovedModel(
                 model=model,
                 label=info["label"],
@@ -286,17 +331,21 @@ class _Audit:
                 enterprise_only=all(m in self.enterprise for m in info["declared_by"]),
                 application=self._application_of(info["defined_by"]),
                 rows=rows,
+                user_rows=user_rows,
                 attachments=attachment_count,
                 attachment_bytes=attachment_bytes,
                 messages=message_count,
                 has_data=has_data,
+                has_stored_data=has_stored_data,
             )
             if status in (TABLE_MISSING, TABLE_VIEW, UNSUPPORTED_NAME):
                 without_table.append(result)
             else:
                 with_table.append(result)
 
-        with_table.sort(key=lambda r: (-(r.rows.value or 0), not r.has_data, r.model))
+        with_table.sort(
+            key=lambda r: (-(r.user_rows.value or 0), -(r.rows.value or 0), not r.has_data, r.model)
+        )
         return with_table, without_table
 
     # -- removed fields --------------------------------------------------------
@@ -317,7 +366,8 @@ class _Audit:
                 continue
             candidates.append(info)
 
-        values = {}  # (model, field) -> (storage, Count, bytes, note)
+        # (model, field) -> (storage, stored Count, filled Count, bytes, note)
+        values = {}
         columns_by_table = {}
         binaries = []
         for info in candidates:
@@ -326,7 +376,7 @@ class _Audit:
             if info["type"] == "many2many":
                 values[key] = self._relation_values(info["relation_table"])
             elif not is_safe_identifier(info["field"]):
-                values[key] = (
+                values[key] = _same(
                     "none",
                     Count(problem="unsupported_name"),
                     None,
@@ -336,37 +386,35 @@ class _Audit:
                 self.schema.table_status(table) == NO_ACCESS
                 or self.schema.column_status(table, info["field"]) == NO_ACCESS
             ):
-                values[key] = ("column", self.counter.unreadable(table), None, "No read access")
+                values[key] = _same(
+                    "column", self.counter.unreadable(table), None, "No read access"
+                )
             elif self.schema.column_status(table, info["field"]) == COLUMN_OK:
                 columns_by_table.setdefault(table, []).append(info)
             elif info["type"] == "binary":
                 binaries.append(info)
             else:
-                values[key] = ("none", Count(problem="no_column"), None, "No database column")
+                values[key] = _same("none", Count(problem="no_column"), None, "No database column")
 
         for table in sorted(columns_by_table):
             infos = columns_by_table[table]
-            counts = self.counter.column_values(table, [i["field"] for i in infos])
+            counts = self.counter.column_values(table, [(i["field"], i["type"]) for i in infos])
             for info in infos:
-                values[(info["model"], info["field"])] = (
-                    "column",
-                    counts[info["field"]],
-                    None,
-                    "",
-                )
+                stored, filled = counts[info["field"]]
+                values[(info["model"], info["field"])] = ("column", stored, filled, None, "")
 
         stored = self._attachments_by_field(sorted({i["model"] for i in binaries}))
         for info in binaries:
             key = (info["model"], info["field"])
             if stored is None:
-                values[key] = ("attachment", Count(problem=_UNKNOWN), None, "Not counted")
+                values[key] = _same("attachment", Count(problem=_UNKNOWN), None, "Not counted")
             else:
                 number, size = stored.get(key, (0, 0))
-                values[key] = ("attachment", Count.exact(number), size, "")
+                values[key] = _same("attachment", Count.exact(number), size, "")
 
         result = []
         for info in candidates:
-            storage, count, size, note = values[(info["model"], info["field"])]
+            storage, count, filled, size, note = values[(info["model"], info["field"])]
             result.append(
                 RemovedField(
                     model=info["model"],
@@ -378,9 +426,11 @@ class _Audit:
                     storage=storage,
                     relation_table=info["relation_table"] if info["type"] == "many2many" else "",
                     values=count,
+                    filled_values=filled,
                     attachment_bytes=size,
                     note=note,
-                    has_data=count.present is True,
+                    has_data=filled.present is True,
+                    has_stored_data=count.present is True,
                 )
             )
         result.sort(key=lambda f: (not f.has_data, -(f.values.value or 0), f.model, f.field))
@@ -388,7 +438,7 @@ class _Audit:
 
     def _relation_values(self, relation_table):
         if not relation_table:
-            return (
+            return _same(
                 "relation_table",
                 Count(problem="no_relation_table"),
                 None,
@@ -396,15 +446,12 @@ class _Audit:
             )
         status = self._table_status(relation_table)
         if status == TABLE_OK:
-            return ("relation_table", self.counter.table_rows(relation_table), None, "")
+            return _same("relation_table", self.counter.table_rows(relation_table), None, "")
         if status == NO_ACCESS:
-            return (
-                "relation_table",
-                self.counter.unreadable(relation_table),
-                None,
-                "No read access",
+            return _same(
+                "relation_table", self.counter.unreadable(relation_table), None, "No read access"
             )
-        return (
+        return _same(
             "relation_table",
             Count(problem="no_relation_table"),
             None,
@@ -417,16 +464,24 @@ class _Audit:
         footprint = DataFootprint()
         for model in models:
             footprint.models_with_data += int(model.has_data)
+            footprint.models_with_stored_data += int(model.has_stored_data)
             if model.rows is not None:
                 footprint.records += model.rows.value or 0
                 footprint.records_estimated |= model.rows.estimate
                 footprint.records_unknown |= model.rows.value is None
+            if model.user_rows is not None:
+                footprint.user_records += model.user_rows.value or 0
+                footprint.user_records_estimated |= model.user_rows.estimate
+                footprint.user_records_unknown |= model.user_rows.value is None
             footprint.attachments += model.attachments.value or 0
             footprint.messages += model.messages.value or 0
         footprint.removed_fields_with_data = sum(1 for f in fields if f.has_data)
-        counts = [f.values for f in fields]
+        footprint.removed_fields_with_stored_data = sum(1 for f in fields if f.has_stored_data)
+        counts = [f.values for f in fields] + [f.filled_values for f in fields]
         for model in models:
-            counts += [c for c in (model.rows, model.attachments, model.messages) if c]
+            counts += [
+                c for c in (model.rows, model.user_rows, model.attachments, model.messages) if c
+            ]
         footprint.unverified = any(
             c.present is None and c.problem in _UNVERIFIED_PROBLEMS for c in counts
         )
@@ -449,6 +504,7 @@ class _Audit:
                     title=self.modules[name]["title"],
                     version=self.modules[name]["version"],
                     has_data=footprint.has_data,
+                    has_stored_data=footprint.has_stored_data,
                     data=footprint,
                     mapping=entry,
                     mapping_note="" if entry else NO_MAPPING_TEXT,
@@ -471,6 +527,7 @@ class _Audit:
                     primary_application=self._application_of(name),
                     related_applications=self.related[name],
                     has_data=footprint.has_data,
+                    has_stored_data=footprint.has_stored_data,
                     data=footprint,
                     mapping=self._mapping_for(name, series),
                 )
@@ -521,8 +578,8 @@ class _Audit:
                 {
                     "module": a.module,
                     "mapping": a.mapping,
-                    "records": a.data.records,
-                    "records_unknown": a.data.records_unknown,
+                    "records": a.data.user_records,
+                    "records_unknown": a.data.user_records_unknown,
                 }
                 for a in applications
                 if a.has_data
@@ -535,6 +592,9 @@ class _Audit:
         summary = Summary(
             enterprise_applications=len(applications),
             enterprise_applications_with_data=sum(1 for a in applications if a.has_data),
+            enterprise_applications_with_stored_data=sum(
+                1 for a in applications if a.has_stored_data
+            ),
             enterprise_applications_unverified=sum(
                 1 for a in applications if not a.has_data and a.data.unverified
             ),
@@ -545,8 +605,12 @@ class _Audit:
             records_in_removed_models=sum(m.rows.value or 0 for m in with_table),
             records_include_estimates=any(m.rows.estimate for m in with_table),
             records_incomplete=any(m.rows.value is None for m in with_table),
+            user_records_in_removed_models=sum(m.user_rows.value or 0 for m in with_table),
+            user_records_include_estimates=any(m.user_rows.estimate for m in with_table),
+            user_records_incomplete=any(m.user_rows.value is None for m in with_table),
             removed_fields=len(fields),
             removed_fields_with_data=fields_with_data,
+            removed_fields_with_stored_data=sum(1 for f in fields if f.has_stored_data),
             studio_items=inventory["total_items"],
             studio_high_risk_items=inventory["high_risk_items"],
             effort_low_h=estimate["total_low_h"],
@@ -569,6 +633,7 @@ class _Audit:
                 if name in self.real_modules
             ],
             reclassified_modules=self._reclassified_modules(),
+            ce_module_list=self._ce_module_list(),
             enterprise_applications=applications,
             enterprise_technical_modules=technical,
             dependent_modules=dependents,

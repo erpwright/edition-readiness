@@ -2,7 +2,7 @@
 
 import json
 
-SCHEMA_VERSION = "0.1"
+SCHEMA_VERSION = "0.2"
 DEFAULT_TITLE = "Edition Readiness Report"
 
 

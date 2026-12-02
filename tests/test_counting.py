@@ -22,7 +22,7 @@ def _fields(result):
 def test_exact_record_counts(result):
     counts = {name: model.rows.value for name, model in _models(result).items()}
     assert counts == {
-        "account.reconcile.demo": 0,
+        "account.reconcile.demo": 2,
         "demo.sla.escalation": 25,
         "documents.document": 450,
         "documents.tag": 8,
@@ -33,8 +33,27 @@ def test_exact_record_counts(result):
         "studio.approval.rule": 0,
     }
     assert not any(model.rows.estimate for model in _models(result).values())
-    assert result.summary.records_in_removed_models == 815
+    assert result.summary.records_in_removed_models == 817
     assert not result.summary.incomplete and result.warnings == []
+
+
+def test_exact_user_record_counts(result):
+    """Records that a module installed do not count; imports, exports and gone modules do."""
+    counts = {name: model.user_rows.value for name, model in _models(result).items()}
+    assert counts == {
+        "account.reconcile.demo": 0,  # both rows installed by account_accountant
+        "demo.sla.escalation": 20,  # 5 installed by a custom module, which is a module too
+        "documents.document": 450,
+        "documents.tag": 5,  # 3 installed by a module; 2 imported and 1 of a gone module count
+        "helpdesk.stage": 0,
+        "helpdesk.team": 0,
+        "helpdesk.ticket": 320,  # 10 carry an export identifier: still user data
+        "sale.subscription.plan": 3,
+        "studio.approval.rule": 0,
+    }
+    assert not any(model.user_rows.estimate for model in _models(result).values())
+    assert result.summary.user_records_in_removed_models == 798
+    assert not result.summary.user_records_include_estimates
 
 
 def test_attachments_and_messages(result):
@@ -80,9 +99,25 @@ def test_estimates_from_planner_statistics(scratch_dsn, scan):
     state = _fields(result)["sale.order.subscription_state"]
     assert state.values.estimate and state.values.value == 150
     # Empty tables are verified, not guessed.
-    empty = _models(result)["account.reconcile.demo"].rows
+    empty = _models(result)["studio.approval.rule"].rows
     assert (empty.value, empty.estimate) == (0, False)
     assert _fields(result)["sale.order.subscription_end_reason"].values.value == 0
+    # User records: the estimate minus what modules installed, and zero only after a check.
+    tag = _models(result)["documents.tag"].user_rows
+    assert (tag.value, tag.estimate) == (5, True)
+    team = _models(result)["helpdesk.team"].user_rows
+    assert (team.value, team.estimate, team.present) == (0, False, False)
+    # Statistics cannot say what is set, so the answer is "yes" or "no", not an amount.
+    set_state = _fields(result)["sale.order.subscription_state"].filled_values
+    assert (set_state.value, set_state.present, set_state.problem) == (
+        None,
+        True,
+        "amount_not_counted",
+    )
+    locked = _fields(result)["account.move.accountant_locked"]
+    assert locked.values.estimate and locked.values.value == 100
+    assert (locked.filled_values.value, locked.has_data) == (0, False)
+    assert result.summary.user_records_include_estimates
     assert result.summary.records_include_estimates
     assert result.summary.enterprise_applications_with_data == 3
     assert result.options == {"estimate_counts": True}
@@ -99,7 +134,15 @@ def test_estimates_without_statistics_never_claim_there_is_no_data(demo_dsns, sc
         "no_statistics",
     )
     assert ticket.has_data
-    assert _models(result)["account.reconcile.demo"].rows.value == 0
+    assert (ticket.user_rows.value, ticket.user_rows.present) == (None, True)
+    assert _models(result)["studio.approval.rule"].rows.value == 0
+    # No statistics, yet the check shows that only module-installed records exist.
+    reconcile = _models(result)["account.reconcile.demo"]
+    assert (reconcile.user_rows.value, reconcile.has_data, reconcile.has_stored_data) == (
+        0,
+        False,
+        True,
+    )
     assert result.summary.enterprise_applications_with_data == 3
     assert result.summary.records_incomplete and result.summary.incomplete
     assert any("No planner statistics" in w for w in result.warnings)
@@ -170,7 +213,13 @@ def test_isolate_confines_failures_in_a_transaction(scratch_dsn, mapping, weight
                 control.execute("RELEASE SAVEPOINT audit")
 
         result = run_audit(
-            cursor, mapping, weights, AuditOptions(), isolate=savepoint, license_exceptions={}
+            cursor,
+            mapping,
+            weights,
+            AuditOptions(),
+            isolate=savepoint,
+            license_exceptions={},
+            ce_modules={},
         )
     finally:
         host.close()

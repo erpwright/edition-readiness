@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.1",
+  "schema_version": "0.2",
   "generated_at": "<generated_at>",
   "tool_name": "edition-readiness",
   "tool_version": "<tool_version>",
@@ -22,16 +22,21 @@
   "summary": {
     "enterprise_applications": 5,
     "enterprise_applications_with_data": 3,
+    "enterprise_applications_with_stored_data": 4,
     "enterprise_applications_unverified": 0,
     "enterprise_modules": 11,
     "enterprise_technical_modules": 6,
     "dependent_modules": 2,
     "removed_models": 9,
-    "records_in_removed_models": 815,
+    "records_in_removed_models": 817,
     "records_include_estimates": false,
     "records_incomplete": false,
-    "removed_fields": 8,
+    "user_records_in_removed_models": 798,
+    "user_records_include_estimates": false,
+    "user_records_incomplete": false,
+    "removed_fields": 10,
     "removed_fields_with_data": 4,
+    "removed_fields_with_stored_data": 6,
     "studio_items": 15,
     "studio_high_risk_items": 3,
     "effort_low_h": 62.75,
@@ -239,24 +244,40 @@
       "declared_license": "OEEL-1",
       "treated_as": "odoo_community",
       "reason": "Part of the Community source and images, but its manifest declares licence OEEL-1 and names no author",
-      "evidence": "Image odoo:16, build 16.0-20240711. Image odoo:17, build 17.0-20240312. Repository odoo/odoo, branches 16.0 and 17.0, addons/l10n_it_edi_website_sale/__manifest__.py",
-      "checked": "2026-12-01"
+      "evidence": "Image odoo:16, build 16.0-20240711. Image odoo:17, build 17.0-20240312. Repository odoo/odoo, branch 16.0 commit 57d348c517cbe1533f536cd4e55370d17bf35dcd and branch 17.0 commit 396bbffbbc89b2db11503feac313c30af8913002, addons/l10n_it_edi_website_sale/__manifest__.py",
+      "checked": "2026-12-02"
     }
   ],
+  "ce_module_list": {
+    "available": true,
+    "series": "16.0",
+    "source": "https://github.com/odoo/odoo",
+    "branch": "16.0",
+    "commit": "57d348c517cbe1533f536cd4e55370d17bf35dcd",
+    "fetched": "2026-12-02",
+    "listed_modules": 517,
+    "recognised_by_name": []
+  },
   "enterprise_applications": [
     {
       "module": "account_accountant",
       "title": "Demo Accounting",
       "version": "16.0.1.3",
       "has_data": false,
+      "has_stored_data": true,
       "data": {
         "models_with_data": 0,
-        "records": 0,
+        "models_with_stored_data": 1,
+        "records": 2,
         "records_estimated": false,
         "records_unknown": false,
+        "user_records": 0,
+        "user_records_estimated": false,
+        "user_records_unknown": false,
         "attachments": 0,
         "messages": 0,
         "removed_fields_with_data": 0,
+        "removed_fields_with_stored_data": 2,
         "unverified": false
       },
       "mapping": {
@@ -292,14 +313,20 @@
       "title": "Demo Documents",
       "version": "16.0.1.3",
       "has_data": true,
+      "has_stored_data": true,
       "data": {
         "models_with_data": 2,
+        "models_with_stored_data": 2,
         "records": 458,
         "records_estimated": false,
         "records_unknown": false,
+        "user_records": 455,
+        "user_records_estimated": false,
+        "user_records_unknown": false,
         "attachments": 450,
         "messages": 60,
         "removed_fields_with_data": 2,
+        "removed_fields_with_stored_data": 2,
         "unverified": false
       },
       "mapping": {
@@ -327,14 +354,20 @@
       "title": "Demo Helpdesk",
       "version": "16.0.1.3",
       "has_data": true,
+      "has_stored_data": true,
       "data": {
-        "models_with_data": 3,
+        "models_with_data": 1,
+        "models_with_stored_data": 3,
         "records": 328,
         "records_estimated": false,
         "records_unknown": false,
+        "user_records": 320,
+        "user_records_estimated": false,
+        "user_records_unknown": false,
         "attachments": 40,
         "messages": 900,
         "removed_fields_with_data": 0,
+        "removed_fields_with_stored_data": 0,
         "unverified": false
       },
       "mapping": {
@@ -362,14 +395,20 @@
       "title": "Demo Subscriptions",
       "version": "16.0.1.3",
       "has_data": true,
+      "has_stored_data": true,
       "data": {
         "models_with_data": 1,
+        "models_with_stored_data": 1,
         "records": 4,
         "records_estimated": false,
         "records_unknown": false,
+        "user_records": 3,
+        "user_records_estimated": false,
+        "user_records_unknown": false,
         "attachments": 0,
         "messages": 0,
         "removed_fields_with_data": 1,
+        "removed_fields_with_stored_data": 1,
         "unverified": false
       },
       "mapping": {
@@ -399,14 +438,20 @@
       "title": "Demo Studio",
       "version": "16.0.1.3",
       "has_data": false,
+      "has_stored_data": false,
       "data": {
         "models_with_data": 0,
+        "models_with_stored_data": 0,
         "records": 0,
         "records_estimated": false,
         "records_unknown": false,
+        "user_records": 0,
+        "user_records_estimated": false,
+        "user_records_unknown": false,
         "attachments": 0,
         "messages": 0,
         "removed_fields_with_data": 0,
+        "removed_fields_with_stored_data": 0,
         "unverified": false
       },
       "mapping": {
@@ -432,14 +477,20 @@
         "account_accountant"
       ],
       "has_data": false,
+      "has_stored_data": false,
       "data": {
         "models_with_data": 0,
+        "models_with_stored_data": 0,
         "records": 0,
         "records_estimated": false,
         "records_unknown": false,
+        "user_records": 0,
+        "user_records_estimated": false,
+        "user_records_unknown": false,
         "attachments": 0,
         "messages": 0,
         "removed_fields_with_data": 0,
+        "removed_fields_with_stored_data": 0,
         "unverified": false
       },
       "mapping": {
@@ -471,14 +522,20 @@
         "account_accountant"
       ],
       "has_data": true,
+      "has_stored_data": true,
       "data": {
         "models_with_data": 0,
+        "models_with_stored_data": 0,
         "records": 0,
         "records_estimated": false,
         "records_unknown": false,
+        "user_records": 0,
+        "user_records_estimated": false,
+        "user_records_unknown": false,
         "attachments": 0,
         "messages": 0,
         "removed_fields_with_data": 1,
+        "removed_fields_with_stored_data": 1,
         "unverified": false
       },
       "mapping": null
@@ -492,14 +549,20 @@
         "sale_subscription"
       ],
       "has_data": false,
+      "has_stored_data": false,
       "data": {
         "models_with_data": 0,
+        "models_with_stored_data": 0,
         "records": 0,
         "records_estimated": false,
         "records_unknown": false,
+        "user_records": 0,
+        "user_records_estimated": false,
+        "user_records_unknown": false,
         "attachments": 0,
         "messages": 0,
         "removed_fields_with_data": 0,
+        "removed_fields_with_stored_data": 0,
         "unverified": false
       },
       "mapping": null
@@ -510,14 +573,20 @@
       "primary_application": null,
       "related_applications": [],
       "has_data": false,
+      "has_stored_data": false,
       "data": {
         "models_with_data": 0,
+        "models_with_stored_data": 0,
         "records": 0,
         "records_estimated": false,
         "records_unknown": false,
+        "user_records": 0,
+        "user_records_estimated": false,
+        "user_records_unknown": false,
         "attachments": 0,
         "messages": 0,
         "removed_fields_with_data": 0,
+        "removed_fields_with_stored_data": 0,
         "unverified": false
       },
       "mapping": {
@@ -542,14 +611,20 @@
       "primary_application": null,
       "related_applications": [],
       "has_data": false,
+      "has_stored_data": false,
       "data": {
         "models_with_data": 0,
+        "models_with_stored_data": 0,
         "records": 0,
         "records_estimated": false,
         "records_unknown": false,
+        "user_records": 0,
+        "user_records_estimated": false,
+        "user_records_unknown": false,
         "attachments": 0,
         "messages": 0,
         "removed_fields_with_data": 0,
+        "removed_fields_with_stored_data": 0,
         "unverified": false
       },
       "mapping": {
@@ -578,14 +653,20 @@
       "primary_application": null,
       "related_applications": [],
       "has_data": false,
+      "has_stored_data": false,
       "data": {
         "models_with_data": 0,
+        "models_with_stored_data": 0,
         "records": 0,
         "records_estimated": false,
         "records_unknown": false,
+        "user_records": 0,
+        "user_records_estimated": false,
+        "user_records_unknown": false,
         "attachments": 0,
         "messages": 0,
         "removed_fields_with_data": 0,
+        "removed_fields_with_stored_data": 0,
         "unverified": false
       },
       "mapping": {
@@ -647,6 +728,12 @@
         "present": true,
         "problem": null
       },
+      "user_rows": {
+        "value": 450,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
       "attachments": {
         "value": 450,
         "estimate": false,
@@ -660,7 +747,8 @@
         "present": true,
         "problem": null
       },
-      "has_data": true
+      "has_data": true,
+      "has_stored_data": true
     },
     {
       "model": "helpdesk.ticket",
@@ -681,6 +769,12 @@
         "present": true,
         "problem": null
       },
+      "user_rows": {
+        "value": 320,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
       "attachments": {
         "value": 40,
         "estimate": false,
@@ -694,7 +788,8 @@
         "present": true,
         "problem": null
       },
-      "has_data": true
+      "has_data": true,
+      "has_stored_data": true
     },
     {
       "model": "demo.sla.escalation",
@@ -713,6 +808,12 @@
         "present": true,
         "problem": null
       },
+      "user_rows": {
+        "value": 20,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
       "attachments": {
         "value": 0,
         "estimate": false,
@@ -726,7 +827,8 @@
         "present": false,
         "problem": null
       },
-      "has_data": true
+      "has_data": true,
+      "has_stored_data": true
     },
     {
       "model": "documents.tag",
@@ -745,33 +847,7 @@
         "present": true,
         "problem": null
       },
-      "attachments": {
-        "value": 0,
-        "estimate": false,
-        "present": false,
-        "problem": null
-      },
-      "attachment_bytes": 0,
-      "messages": {
-        "value": 0,
-        "estimate": false,
-        "present": false,
-        "problem": null
-      },
-      "has_data": true
-    },
-    {
-      "model": "helpdesk.stage",
-      "label": "Helpdesk Stage",
-      "table": "helpdesk_stage",
-      "table_status": "ok",
-      "defined_by": "helpdesk",
-      "declared_by": [
-        "helpdesk"
-      ],
-      "enterprise_only": true,
-      "application": "helpdesk",
-      "rows": {
+      "user_rows": {
         "value": 5,
         "estimate": false,
         "present": true,
@@ -790,7 +866,8 @@
         "present": false,
         "problem": null
       },
-      "has_data": true
+      "has_data": true,
+      "has_stored_data": true
     },
     {
       "model": "sale.subscription.plan",
@@ -810,33 +887,7 @@
         "present": true,
         "problem": null
       },
-      "attachments": {
-        "value": 0,
-        "estimate": false,
-        "present": false,
-        "problem": null
-      },
-      "attachment_bytes": 0,
-      "messages": {
-        "value": 0,
-        "estimate": false,
-        "present": false,
-        "problem": null
-      },
-      "has_data": true
-    },
-    {
-      "model": "helpdesk.team",
-      "label": "Helpdesk Team",
-      "table": "helpdesk_team",
-      "table_status": "ok",
-      "defined_by": "helpdesk",
-      "declared_by": [
-        "helpdesk"
-      ],
-      "enterprise_only": true,
-      "application": "helpdesk",
-      "rows": {
+      "user_rows": {
         "value": 3,
         "estimate": false,
         "present": true,
@@ -855,20 +906,27 @@
         "present": false,
         "problem": null
       },
-      "has_data": true
+      "has_data": true,
+      "has_stored_data": true
     },
     {
-      "model": "account.reconcile.demo",
-      "label": "Reconciliation Demo",
-      "table": "account_reconcile_demo",
+      "model": "helpdesk.stage",
+      "label": "Helpdesk Stage",
+      "table": "helpdesk_stage",
       "table_status": "ok",
-      "defined_by": "account_accountant",
+      "defined_by": "helpdesk",
       "declared_by": [
-        "account_accountant"
+        "helpdesk"
       ],
       "enterprise_only": true,
-      "application": "account_accountant",
+      "application": "helpdesk",
       "rows": {
+        "value": 5,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "user_rows": {
         "value": 0,
         "estimate": false,
         "present": false,
@@ -887,7 +945,86 @@
         "present": false,
         "problem": null
       },
-      "has_data": false
+      "has_data": false,
+      "has_stored_data": true
+    },
+    {
+      "model": "helpdesk.team",
+      "label": "Helpdesk Team",
+      "table": "helpdesk_team",
+      "table_status": "ok",
+      "defined_by": "helpdesk",
+      "declared_by": [
+        "helpdesk"
+      ],
+      "enterprise_only": true,
+      "application": "helpdesk",
+      "rows": {
+        "value": 3,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "user_rows": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachments": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachment_bytes": 0,
+      "messages": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "has_data": false,
+      "has_stored_data": true
+    },
+    {
+      "model": "account.reconcile.demo",
+      "label": "Reconciliation Demo",
+      "table": "account_reconcile_demo",
+      "table_status": "ok",
+      "defined_by": "account_accountant",
+      "declared_by": [
+        "account_accountant"
+      ],
+      "enterprise_only": true,
+      "application": "account_accountant",
+      "rows": {
+        "value": 2,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "user_rows": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachments": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachment_bytes": 0,
+      "messages": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "has_data": false,
+      "has_stored_data": true
     },
     {
       "model": "studio.approval.rule",
@@ -906,6 +1043,12 @@
         "present": false,
         "problem": null
       },
+      "user_rows": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
       "attachments": {
         "value": 0,
         "estimate": false,
@@ -919,7 +1062,8 @@
         "present": false,
         "problem": null
       },
-      "has_data": false
+      "has_data": false,
+      "has_stored_data": false
     }
   ],
   "models_without_table": [
@@ -935,6 +1079,7 @@
       "enterprise_only": true,
       "application": "documents",
       "rows": null,
+      "user_rows": null,
       "attachments": {
         "value": 0,
         "estimate": false,
@@ -948,7 +1093,8 @@
         "present": false,
         "problem": null
       },
-      "has_data": false
+      "has_data": false,
+      "has_stored_data": false
     },
     {
       "model": "helpdesk.ticket.report",
@@ -962,6 +1108,7 @@
       "enterprise_only": true,
       "application": "helpdesk",
       "rows": null,
+      "user_rows": null,
       "attachments": {
         "value": 0,
         "estimate": false,
@@ -975,7 +1122,8 @@
         "present": false,
         "problem": null
       },
-      "has_data": false
+      "has_data": false,
+      "has_stored_data": false
     }
   ],
   "removed_fields": [
@@ -996,9 +1144,16 @@
         "present": true,
         "problem": null
       },
+      "filled_values": {
+        "value": 150,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
       "attachment_bytes": null,
       "note": "",
-      "has_data": true
+      "has_data": true,
+      "has_stored_data": true
     },
     {
       "model": "sale.order",
@@ -1017,9 +1172,16 @@
         "present": true,
         "problem": null
       },
+      "filled_values": {
+        "value": 30,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
       "attachment_bytes": null,
       "note": "",
-      "has_data": true
+      "has_data": true,
+      "has_stored_data": true
     },
     {
       "model": "res.partner",
@@ -1038,9 +1200,16 @@
         "present": true,
         "problem": null
       },
+      "filled_values": {
+        "value": 12,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
       "attachment_bytes": 6000,
       "note": "",
-      "has_data": true
+      "has_data": true,
+      "has_stored_data": true
     },
     {
       "model": "res.partner",
@@ -1059,9 +1228,72 @@
         "present": true,
         "problem": null
       },
+      "filled_values": {
+        "value": 10,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
       "attachment_bytes": null,
       "note": "",
-      "has_data": true
+      "has_data": true,
+      "has_stored_data": true
+    },
+    {
+      "model": "account.move",
+      "field": "accountant_locked",
+      "type": "boolean",
+      "defined_by": "account_accountant",
+      "declared_by": [
+        "account_accountant"
+      ],
+      "application": "account_accountant",
+      "storage": "column",
+      "relation_table": "",
+      "values": {
+        "value": 100,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "filled_values": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachment_bytes": null,
+      "note": "",
+      "has_data": false,
+      "has_stored_data": true
+    },
+    {
+      "model": "account.move",
+      "field": "accountant_weight",
+      "type": "integer",
+      "defined_by": "account_accountant",
+      "declared_by": [
+        "account_accountant"
+      ],
+      "application": "account_accountant",
+      "storage": "column",
+      "relation_table": "",
+      "values": {
+        "value": 100,
+        "estimate": false,
+        "present": true,
+        "problem": null
+      },
+      "filled_values": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
+      "attachment_bytes": null,
+      "note": "",
+      "has_data": false,
+      "has_stored_data": true
     },
     {
       "model": "account.move",
@@ -1080,9 +1312,16 @@
         "present": false,
         "problem": null
       },
+      "filled_values": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
       "attachment_bytes": null,
       "note": "",
-      "has_data": false
+      "has_data": false,
+      "has_stored_data": false
     },
     {
       "model": "res.partner",
@@ -1101,9 +1340,16 @@
         "present": null,
         "problem": "no_column"
       },
+      "filled_values": {
+        "value": null,
+        "estimate": false,
+        "present": null,
+        "problem": "no_column"
+      },
       "attachment_bytes": null,
       "note": "No database column",
-      "has_data": false
+      "has_data": false,
+      "has_stored_data": false
     },
     {
       "model": "sale.order",
@@ -1122,9 +1368,16 @@
         "present": null,
         "problem": "no_relation_table"
       },
+      "filled_values": {
+        "value": null,
+        "estimate": false,
+        "present": null,
+        "problem": "no_relation_table"
+      },
       "attachment_bytes": null,
       "note": "Relation table not recorded; skipped",
-      "has_data": false
+      "has_data": false,
+      "has_stored_data": false
     },
     {
       "model": "sale.order",
@@ -1144,9 +1397,16 @@
         "present": false,
         "problem": null
       },
+      "filled_values": {
+        "value": 0,
+        "estimate": false,
+        "present": false,
+        "problem": null
+      },
       "attachment_bytes": null,
       "note": "",
-      "has_data": false
+      "has_data": false,
+      "has_stored_data": false
     }
   ],
   "studio": {
@@ -1275,21 +1535,21 @@
       {
         "category": "application",
         "item": "Application: documents",
-        "basis": "8–32 h (mapping table) × volume factor 1 for 458 records",
+        "basis": "8–32 h (mapping table) × volume factor 1 for 455 user records",
         "low_h": 8.0,
         "high_h": 32.0
       },
       {
         "category": "application",
         "item": "Application: helpdesk",
-        "basis": "8–24 h (mapping table) × volume factor 1 for 328 records",
+        "basis": "8–24 h (mapping table) × volume factor 1 for 320 user records",
         "low_h": 8.0,
         "high_h": 24.0
       },
       {
         "category": "application",
         "item": "Application: sale_subscription",
-        "basis": "16–40 h (mapping table) × volume factor 1 for 4 records",
+        "basis": "16–40 h (mapping table) × volume factor 1 for 3 user records",
         "low_h": 16.0,
         "high_h": 40.0
       },

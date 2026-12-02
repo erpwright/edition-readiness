@@ -160,18 +160,29 @@ def test_applications_with_data(result):
     with_data = {a.module for a in result.enterprise_applications if a.has_data}
     assert with_data == {"documents", "helpdesk", "sale_subscription"}
     assert result.summary.enterprise_applications_with_data == 3
+    # An application that only has what modules installed and default values is not one.
+    stored = {a.module for a in result.enterprise_applications if a.has_stored_data}
+    assert stored == with_data | {"account_accountant"}
+    assert result.summary.enterprise_applications_with_stored_data == 4
 
 
 def test_application_data_footprints(result):
     apps = by_name(result.enterprise_applications)
     documents = apps["documents"].data
-    assert (documents.records, documents.attachments, documents.messages) == (458, 450, 60)
+    assert (documents.records, documents.user_records) == (458, 455)
+    assert (documents.attachments, documents.messages) == (450, 60)
     assert documents.removed_fields_with_data == 2  # one of them via its bridge module
     helpdesk = apps["helpdesk"].data
-    assert (helpdesk.models_with_data, helpdesk.records) == (3, 328)
+    assert (helpdesk.models_with_data, helpdesk.models_with_stored_data) == (1, 3)
+    assert (helpdesk.records, helpdesk.user_records) == (328, 320)
     # An application whose only data is a field on a remaining model still counts.
     subscription = apps["sale_subscription"].data
     assert subscription.removed_fields_with_data == 1
+    # Installed but unused: records of its own and two columns that a default value fills.
+    unused = apps["account_accountant"].data
+    assert (unused.records, unused.user_records, unused.models_with_data) == (2, 0, 0)
+    assert (unused.removed_fields_with_data, unused.removed_fields_with_stored_data) == (0, 2)
+    assert not unused.has_data and unused.has_stored_data and not unused.unverified
 
 
 def test_dependent_modules(result):

@@ -99,7 +99,8 @@ def test_summary_figures(document):
         ("3", "EE applications with data"),
         ("11", "Enterprise modules"),
         ("2", "Modules depending on Enterprise"),
-        ("815", "Records in models that would be removed"),
+        ("817", "Records in models that would be removed"),
+        ("798", "…of which not installed by modules"),
         ("15", "Studio and manual customizations"),
         ("62.75–181.75 h", "Indicative effort"),
     ):
@@ -186,13 +187,14 @@ def test_estimated_output_has_no_record_content_either(demo_dsns, scan):
 
 def test_json_document(document):
     data = json.loads(to_json(document))
-    assert data["schema_version"] == "0.1"
+    assert data["schema_version"] == "0.2"
     assert data["generated_at"] == GENERATED_AT
     assert data["tool_version"] == __version__
     assert data["tool_name"] == TOOL_NAME
     for key in (
         "overview",
         "reclassified_modules",
+        "ce_module_list",
         "summary",
         "modules",
         "enterprise_applications",

@@ -46,7 +46,10 @@ class Overview(_Result):
 @dataclasses.dataclass
 class Summary(_Result):
     enterprise_applications: int
+    # With data: records no module installed, or values that are set.
     enterprise_applications_with_data: int
+    # With any stored data: every record and every value that is not NULL.
+    enterprise_applications_with_stored_data: int
     enterprise_applications_unverified: int
     enterprise_modules: int
     enterprise_technical_modules: int
@@ -55,8 +58,12 @@ class Summary(_Result):
     records_in_removed_models: int
     records_include_estimates: bool
     records_incomplete: bool
+    user_records_in_removed_models: int
+    user_records_include_estimates: bool
+    user_records_incomplete: bool
     removed_fields: int
     removed_fields_with_data: int
+    removed_fields_with_stored_data: int
     studio_items: int
     studio_high_risk_items: int
     # None when no Enterprise module is installed: there is nothing to estimate.
@@ -92,19 +99,30 @@ class ReclassifiedModule(_Result):
 class DataFootprint(_Result):
     """Data held by what one Enterprise module (or application) defines."""
 
+    # "Data" is the current definition (user records, values that are set); "stored"
+    # is the first one (every record, every value that is not NULL).
     models_with_data: int = 0
+    models_with_stored_data: int = 0
     records: int = 0
     records_estimated: bool = False
     records_unknown: bool = False
+    user_records: int = 0
+    user_records_estimated: bool = False
+    user_records_unknown: bool = False
     attachments: int = 0
     messages: int = 0
     removed_fields_with_data: int = 0
+    removed_fields_with_stored_data: int = 0
     # Something could not be checked (no access, timeout), so "no data" is not proven.
     unverified: bool = False
 
     @property
     def has_data(self):
         return self.models_with_data > 0 or self.removed_fields_with_data > 0
+
+    @property
+    def has_stored_data(self):
+        return self.models_with_stored_data > 0 or self.removed_fields_with_stored_data > 0
 
 
 @dataclasses.dataclass
@@ -113,6 +131,7 @@ class Application(_Result):
     title: str
     version: str
     has_data: bool
+    has_stored_data: bool
     data: DataFootprint
     mapping: Optional[Dict[str, Any]]
     mapping_note: str
@@ -126,6 +145,7 @@ class TechnicalModule(_Result):
     primary_application: Optional[str]
     related_applications: List[str]
     has_data: bool
+    has_stored_data: bool
     data: DataFootprint
     mapping: Optional[Dict[str, Any]]
 
@@ -150,10 +170,13 @@ class RemovedModel(_Result):
     enterprise_only: bool
     application: Optional[str]
     rows: Optional[Count]
+    # Rows that no module installed. Same as rows when they cannot be told apart.
+    user_rows: Optional[Count]
     attachments: Count
     attachment_bytes: Optional[int]
     messages: Count
     has_data: bool
+    has_stored_data: bool
 
 
 @dataclasses.dataclass
@@ -166,10 +189,13 @@ class RemovedField(_Result):
     application: Optional[str]
     storage: str
     relation_table: str
+    # Values that are not NULL, and those that are set (TRUE, not zero, not empty).
     values: Count
+    filled_values: Count
     attachment_bytes: Optional[int]
     note: str
     has_data: bool
+    has_stored_data: bool
 
 
 @dataclasses.dataclass
@@ -178,6 +204,8 @@ class AuditResult(_Result):
     summary: Summary
     modules: List[ModuleInfo]
     reclassified_modules: List[ReclassifiedModule]
+    # The official Community module list used for this version, and what it recognised.
+    ce_module_list: Dict[str, Any]
     enterprise_applications: List[Application]
     enterprise_technical_modules: List[TechnicalModule]
     dependent_modules: List[DependentModule]

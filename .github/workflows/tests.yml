@@ -41,9 +41,11 @@ jobs:
           /tmp/wheel-check/bin/python -m pip install dist/*.whl
           cd /tmp && wheel-check/bin/python -c "
           from edition_readiness.cli import data_path
-          from edition_readiness.core import load_license_exceptions, load_mapping, load_weights
+          from edition_readiness.core import (
+              load_ce_modules, load_license_exceptions, load_mapping, load_weights)
           load_mapping(data_path('ee_ce_map.csv'))
           load_license_exceptions(data_path('ce_license_exceptions.csv'))
+          load_ce_modules(data_path('ce_modules.json'))
           load_weights(data_path('effort_weights.json'))
           open(data_path('branding.json')).close()
           "

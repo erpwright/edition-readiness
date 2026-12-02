@@ -81,7 +81,9 @@ def test_other_xmlid_names_do_not_count_as_declarations(scratch_dsn, scan):
 
 def test_removed_fields_on_remaining_models(result):
     assert set(_fields(result)) == {
+        "account.move.accountant_locked",
         "account.move.accountant_review_state",
+        "account.move.accountant_weight",
         "res.partner.demo_escalation_code",
         "res.partner.demo_missing_column",
         "res.partner.documents_scan",
@@ -90,8 +92,9 @@ def test_removed_fields_on_remaining_models(result):
         "sale.order.subscription_end_reason",
         "sale.order.subscription_state",
     }
-    assert result.summary.removed_fields == 8
+    assert result.summary.removed_fields == 10
     assert result.summary.removed_fields_with_data == 4
+    assert result.summary.removed_fields_with_stored_data == 6
 
 
 def test_fields_that_must_not_be_listed(result):

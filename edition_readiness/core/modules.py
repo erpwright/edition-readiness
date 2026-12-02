@@ -22,7 +22,13 @@ CATEGORIES = (ENTERPRISE, ODOO_COMMUNITY, OCA, THIRD_PARTY_PROPRIETARY, CUSTOM_O
 
 
 def classify(license_name, author):
-    """The order of these tests matters: Enterprise modules are authored by Odoo S.A. too."""
+    """Class of a module by its licence and author.
+
+    The order of these tests matters: Enterprise modules are authored by Odoo S.A. too.
+    Two refinements follow, in this order: :func:`apply_license_exceptions` for Community
+    modules that declare the Enterprise licence, and :func:`apply_ce_modules` for modules
+    of the official source whose author is not Odoo S.A.
+    """
     author = author or ""
     if license_name == ENTERPRISE_LICENSE:
         return ENTERPRISE
@@ -78,6 +84,21 @@ def apply_license_exceptions(modules, series, exceptions):
             info["category"] = ODOO_COMMUNITY
             reclassified[name] = entry
     return reclassified
+
+
+def apply_ce_modules(modules, names):
+    """Odoo Community by name: a module of the official source, whatever its author.
+
+    Modules licensed OEEL-1 are left alone (the exceptions are applied before this).
+    Reclassifies in place and returns the names of the modules concerned.
+    """
+    recognised = []
+    for name in sorted(modules):
+        info = modules[name]
+        if name in names and info["category"] not in (ENTERPRISE, ODOO_COMMUNITY):
+            info["category"] = ODOO_COMMUNITY
+            recognised.append(name)
+    return recognised
 
 
 def load_dependencies(db, modules):

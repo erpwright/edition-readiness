@@ -90,7 +90,7 @@ def test_application_without_a_row(demo_dsns, weights):
 
     connection = connect(demo_dsns["17.0"])
     try:
-        result = run_audit(connection.cursor(), {}, weights, license_exceptions={})
+        result = run_audit(connection.cursor(), {}, weights, license_exceptions={}, ce_modules={})
     finally:
         connection.close()
     for application in result.enterprise_applications:

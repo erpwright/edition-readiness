@@ -199,8 +199,7 @@ def test_against_real_community_schema(series, database_server, tmp_path):
     assert before["dependent_modules"] == []
     assert before["removed_models"] == [] and before["removed_fields"] == []
     assert before["warnings"] == []
-    # Some official modules (mostly localisations) name another author. By the rule
-    # based on the author they are not shown as Odoo Community; nothing else may be.
+    # Some official modules (mostly localisations) name another author in their manifest.
     other_author = {
         row[0]
         for row in query(
@@ -210,9 +209,20 @@ def test_against_real_community_schema(series, database_server, tmp_path):
             ("%Odoo S.A.%",),
         )
     }
-    not_odoo = {m["module"] for m in before["modules"] if m["category"] != "odoo_community"}
-    assert not_odoo == other_author and "l10n_it" in other_author
-    assert not other_author & set(licensed)
+    assert "l10n_it" in other_author and not other_author & set(licensed)
+    # The list of the official source recognises them: every module is Odoo Community.
+    assert {m["category"] for m in before["modules"]} == {"odoo_community"}
+    assert before["ce_module_list"]["available"] is True
+    assert before["ce_module_list"]["recognised_by_name"] == sorted(other_author)
+    assert before["overview"]["modules_by_category"]["custom_or_other"] == 0
+
+    # Without the list, the same modules look custom.
+    no_list = tmp_path / "no_list.json"
+    no_list.write_text('{"versions": {}}', encoding="utf-8")
+    by_author = cli_scan(dsn, tmp_path, "by_author", "--ce-modules", str(no_list))
+    assert {m["module"] for m in by_author["modules"] if m["category"] == "custom_or_other"} == (
+        other_author
+    )
 
     # Without the exceptions, the same real database shows the false positive.
     header = tmp_path / "no_exceptions.csv"

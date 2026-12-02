@@ -176,18 +176,28 @@ def gaps_cell(mapping):
 def data_cell(data):
     parts = []
     if data["models_with_data"]:
-        text = "%s record(s) in %d model(s)" % (number(data["records"]), data["models_with_data"])
-        if data["records_estimated"]:
+        text = "%s user record(s) in %d model(s)" % (
+            number(data["user_records"]),
+            data["models_with_data"],
+        )
+        if data["user_records_estimated"]:
             text += " (estimated)"
-        if data["records_unknown"]:
+        if data["user_records_unknown"]:
             text += " (some counts unknown)"
+        if data["records"] != data["user_records"]:
+            text += "; %s in total" % number(data["records"])
         parts.append(text)
+    elif data["models_with_stored_data"]:
+        parts.append("no user records; %s record(s) installed by modules" % number(data["records"]))
     if data["attachments"]:
         parts.append("%s attachment(s)" % number(data["attachments"]))
     if data["messages"]:
         parts.append("%s message(s)" % number(data["messages"]))
     if data["removed_fields_with_data"]:
-        parts.append("%d removed field(s) with data" % data["removed_fields_with_data"])
+        parts.append("%d removed field(s) with values set" % data["removed_fields_with_data"])
+    default_only = data["removed_fields_with_stored_data"] - data["removed_fields_with_data"]
+    if default_only > 0:
+        parts.append("%d removed field(s) hold only default values" % default_only)
     return bullet_list(parts)
 
 
@@ -201,6 +211,11 @@ def _summary(document):
         records = "≈ " + records
     if summary["records_incomplete"]:
         records += " +"
+    user_records = number(summary["user_records_in_removed_models"])
+    if summary["user_records_include_estimates"]:
+        user_records = "≈ " + user_records
+    if summary["user_records_incomplete"]:
+        user_records += " +"
     with_data = str(summary["enterprise_applications_with_data"])
     if summary["enterprise_applications_unverified"]:
         with_data += " +"
@@ -219,6 +234,7 @@ def _summary(document):
         (summary["enterprise_modules"], "Enterprise modules"),
         (summary["dependent_modules"], "Modules depending on Enterprise"),
         (records, "Records in models that would be removed"),
+        (user_records, "…of which not installed by modules"),
         (summary["studio_items"], "Studio and manual customizations"),
         (effort_range, "Indicative effort"),
     ]
@@ -230,7 +246,11 @@ def _summary(document):
             for value, label in cards
         )
     ]
-    if summary["records_incomplete"] or summary["enterprise_applications_unverified"]:
+    if (
+        summary["records_incomplete"]
+        or summary["user_records_incomplete"]
+        or summary["enterprise_applications_unverified"]
+    ):
         parts.append(
             paragraph(
                 "“+” means at least this many: some data could not be checked.", "muted small"
@@ -245,6 +265,7 @@ def _summary(document):
             % (esc(title), "".join("<li>%s</li>" % esc(w) for w in document["warnings"]))
         )
     reclassified = document["reclassified_modules"]
+    official = document["ce_module_list"]
     licensed = "yes" if overview["enterprise_license_installed"] else "no"
     if reclassified and not summary["enterprise_modules"]:
         licensed = "yes, only in modules treated as Community (listed below)"
@@ -254,6 +275,15 @@ def _summary(document):
         ["web_enterprise installed", "yes" if overview["web_enterprise_installed"] else "no"],
         ["Installed modules", number(overview["installed_modules"])],
     ]
+    if official["available"]:
+        source = "%s, %s modules" % (official["series"], number(official["listed_modules"]))
+        if official["commit"]:
+            source += ", commit %s" % official["commit"][:10]
+        if official["fetched"]:
+            source += ", taken on %s" % official["fetched"]
+        rows.append(["List of official Community modules", source])
+    else:
+        rows.append(["List of official Community modules", "none for this version"])
     for category, label in _CATEGORIES.items():
         rows.append(["— " + label, number(overview["modules_by_category"].get(category, 0))])
     rows += [
@@ -261,14 +291,33 @@ def _summary(document):
             "Enterprise modules that are not applications",
             number(summary["enterprise_technical_modules"]),
         ],
+        [
+            "Enterprise applications with any stored data (first count: any record, any value "
+            "that is not NULL)",
+            number(summary["enterprise_applications_with_stored_data"]),
+        ],
         ["Models that would be removed (with a table)", number(summary["removed_models"])],
         [
-            "Fields removed from remaining models (with data / all)",
-            "%d / %d" % (summary["removed_fields_with_data"], summary["removed_fields"]),
+            "Fields removed from remaining models (all / with values set / not NULL)",
+            "%d / %d / %d"
+            % (
+                summary["removed_fields"],
+                summary["removed_fields_with_data"],
+                summary["removed_fields_with_stored_data"],
+            ),
         ],
         ["Customizations flagged high risk", number(summary["studio_high_risk_items"])],
     ]
     parts.append(table(["Detail", "Value"], rows))
+    if official["recognised_by_name"]:
+        parts.append(
+            paragraph(
+                "Recognised as Odoo Community by name, although their author is not Odoo S.A.: "
+                + ", ".join(official["recognised_by_name"])
+                + ".",
+                "muted small",
+            )
+        )
     if reclassified:
         parts += _reclassified(reclassified)
     return section("summary", "Summary", parts)
@@ -300,6 +349,8 @@ def _status_cell(application):
         return badge("has data", "warn")
     if application["data"]["unverified"]:
         return badge("not verified", "bad")
+    if application["has_stored_data"]:
+        return badge("only default data")
     return badge("no data found")
 
 
@@ -402,6 +453,7 @@ def _model_rows(models):
             module_cell(m["model"], m["label"]),
             code(m["defined_by"]),
             join([code(d) for d in m["declared_by"]], ", "),
+            count_cell(m["user_rows"]),
             count_cell(m["rows"]),
             count_cell(m["attachments"]),
             size_text(m["attachment_bytes"]),
@@ -416,18 +468,21 @@ def _removed_models(document):
         "Model",
         "Defined by",
         "Declared by",
-        "Records",
+        "User records",
+        "All records",
         "Attachments",
         "Attachment size",
         "Chatter messages",
     ]
-    numeric = (3, 4, 5, 6)
+    numeric = (3, 4, 5, 6, 7)
     models = document["removed_models"]
     only = [m for m in models if m["enterprise_only"]]
     shared = [m for m in models if not m["enterprise_only"]]
     parts = [
         paragraph(
-            "Models that exist only because of Enterprise modules and modules depending on them."
+            "Models that exist only because of Enterprise modules and modules depending on them. "
+            "User records are those that no module installed; all records also include "
+            "defaults such as stages or teams."
         ),
         "<h3>%s</h3>" % esc("Declared by Enterprise modules only"),
         table(headers, _model_rows(only), numeric),
@@ -466,8 +521,14 @@ def _removed_models(document):
 
 def _removed_fields(document):
     fields = document["removed_fields"]
-    shown = [f for f in fields if f["has_data"] or f["values"]["value"] is None]
-    empty = [f for f in fields if not f["has_data"] and f["values"]["value"] is not None]
+    shown = [
+        f for f in fields if f["has_data"] or f["has_stored_data"] or f["values"]["value"] is None
+    ]
+    empty = [
+        f
+        for f in fields
+        if not (f["has_data"] or f["has_stored_data"]) and f["values"]["value"] is not None
+    ]
     storage = {
         "column": "column",
         "relation_table": "relation table",
@@ -482,6 +543,9 @@ def _removed_fields(document):
         values = count_cell(field["values"])
         if field["attachment_bytes"]:
             values = join([values, esc("(%s)" % size_text(field["attachment_bytes"]))])
+        note = field["note"] or "—"
+        if field["has_stored_data"] and not field["has_data"]:
+            note = "only default values"
         rows.append(
             [
                 code(field["model"]),
@@ -490,19 +554,21 @@ def _removed_fields(document):
                 join([code(m) for m in field["declared_by"]], ", "),
                 where,
                 values,
-                field["note"] or "—",
+                count_cell(field["filled_values"]),
+                note,
             ]
         )
     parts = [
         paragraph(
             "Stored fields that Enterprise modules, or modules depending on them, add to models "
-            "that remain. A value counts when it is not NULL: check boxes, numbers and fields "
-            "with a default value may be filled on every row even if the feature was never used."
+            "that remain. “Values” counts what is not NULL. “Set” counts what is in use: a check "
+            "box that is checked, a number that is not zero, text that is not empty. A column "
+            "filled on every row by a default value therefore has many values and none set."
         ),
         table(
-            ["Model", "Field", "Type", "Declared by", "Stored in", "Values", "Note"],
+            ["Model", "Field", "Type", "Declared by", "Stored in", "Values", "Set", "Note"],
             rows,
-            (5,),
+            (5, 6),
             empty="No removed field holds data.",
         ),
     ]
@@ -510,7 +576,7 @@ def _removed_fields(document):
         names = join([code("%s.%s" % (f["model"], f["field"])) for f in empty], ", ")
         parts.append(
             '<p class="small"><strong>%s</strong> %s</p>'
-            % (esc("%d removed field(s) without data:" % len(empty)), names)
+            % (esc("%d removed field(s) with no value:" % len(empty)), names)
         )
     return section("removed-fields", "Fields removed with Enterprise", parts)
 
@@ -629,13 +695,22 @@ def _method(document):
         "Enterprise modules are installed modules licensed OEEL-1. The exception is a listed "
         "Community module that declares this licence: its name and version must be on the "
         "list and Odoo S.A. must be its author. Such modules are named in the summary.",
+        "A module of the official Community source, named in the list shown in the summary, is "
+        "Odoo Community whatever its manifest says about the author; the author test (Odoo S.A.) "
+        "only applies to the others. Without a list for the version, only the author is used.",
         "A model or field is removed when every module declaring it is an Enterprise module or "
         "depends on one.",
         "A technical Enterprise module is linked to the applications it depends on. Its data is "
         "counted under the nearest one; between equally near ones, under the one whose name "
         "starts the module name.",
-        "The data volume factor of an application uses the records in the removed models "
-        "counted under it.",
+        "An application has data when one of its removed models holds a user record (one that "
+        "no module installed) or an attachment or message, or when one of its removed fields has "
+        "a value that is set. A record counts as installed by a module when an installed module "
+        "owns an external identifier for it; identifiers made by an import, an export or Studio "
+        "do not count. A field value is set when a check box is checked, a number is not zero or "
+        "a text is not empty; other types count when they are not NULL. The first count (any "
+        "record, any value that is not NULL) is shown next to it.",
+        "The data volume factor of an application uses its user records in the removed models.",
     ]
     if document["options"].get("estimate_counts"):
         method.append(
@@ -644,8 +719,8 @@ def _method(document):
         )
     limitations = [
         "All figures and hours are indicative. A manual review is needed before any decision.",
-        "“Has data” is an upper bound: default records installed by modules (such as stages or "
-        "categories) count like any other record, and fields with default values count as filled.",
+        "“Has data” can still overstate: a selection or text column filled by a default value, "
+        "or an attachment on a record that a module installed, counts as data.",
         "Data that an application keeps in extra fields on remaining models does not raise its "
         "data volume factor.",
         "A model with a custom table name is listed as having no table and is not counted.",

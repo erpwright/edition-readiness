@@ -48,3 +48,11 @@ def test_package_works_when_copied_on_its_own(tmp_path, name):
         [sys.executable, "-I", "-S", "-c", code], capture_output=True, text=True
     )
     assert completed.returncode == 0, completed.stderr
+
+
+def test_no_invisible_characters_in_the_source():
+    """A byte order mark or a zero-width space in code is invisible in review."""
+    invisible = {chr(0xFEFF), chr(0xA0)} | {chr(c) for c in range(0x200B, 0x2010)}
+    for path in sorted(PACKAGE.rglob("*.py")):
+        found = invisible & set(path.read_text(encoding="utf-8"))
+        assert not found, "%s: %s" % (path.name, sorted(hex(ord(c)) for c in found))

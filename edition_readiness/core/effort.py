@@ -137,7 +137,7 @@ def estimate(weights, applications, studio_counts, dependent_modules, fields_wit
             low, high = mapping["effort_low_h"], mapping["effort_high_h"]
             source = "mapping table"
         factor = volume_factor(application["records"], weights["data_volume_multipliers"])
-        basis = "%s (%s) × volume factor %g for %s records" % (
+        basis = "%s (%s) × volume factor %g for %s user records" % (
             _hours_text(low, high),
             source,
             factor,

@@ -346,11 +346,17 @@ def test_command_line_rejects_a_bad_table(community_dsns, tmp_path):
     assert "Traceback" not in completed.stderr
 
 
-def test_read_only_connection_is_enough(community_dsns, mapping, weights, license_exceptions):
+def test_read_only_connection_is_enough(
+    community_dsns, mapping, weights, license_exceptions, ce_modules
+):
     connection = connect(community_dsns["17.0"])
     try:
         result = run_audit(
-            connection.cursor(), mapping, weights, license_exceptions=license_exceptions
+            connection.cursor(),
+            mapping,
+            weights,
+            license_exceptions=license_exceptions,
+            ce_modules=ce_modules,
         )
     finally:
         connection.close()

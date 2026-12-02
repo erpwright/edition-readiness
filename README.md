@@ -118,6 +118,7 @@ variables apply.
 | `--estimate-counts` | Estimate row and field value counts from planner statistics instead of counting. Less accurate. Attachments and messages are still counted, and an empty result is checked against the table. |
 | `--mapping FILE.csv` | Replaces the built-in table of alternatives. Same columns as [ee_ce_map.csv](edition_readiness/data/ee_ce_map.csv). |
 | `--weights FILE.json` | Replaces the effort weights. Same keys as [effort_weights.json](edition_readiness/data/effort_weights.json). |
+| `--ce-modules FILE.json` | Replaces the list of modules of the official Community source (see [Detection rules](#known-limitations)). Same layout as [ce_modules.json](edition_readiness/data/ce_modules.json). A file with `{"versions": {}}` recognises nothing, so only the author counts. |
 | `--license-exceptions FILE.csv` | Replaces the list of Community modules that declare licence OEEL-1 (see [Detection rules](#known-limitations)). Same columns as [ce_license_exceptions.csv](edition_readiness/data/ce_license_exceptions.csv). A file with only the header turns the list off. |
 
 Exit status: 0 on success, 1 if the scan failed, 2 for a command-line mistake.
@@ -149,7 +150,8 @@ edition-readiness scan --dsn "postgresql://postgres:postgres@127.0.0.1:55432/er_
 ```
 
 Use `--version 16` and `er_demo_v16` for the version 16 variant. Expected result for
-both: 3 of 5 Enterprise applications hold data, 2 modules depend on Enterprise.
+both: 3 of 5 Enterprise applications hold data (4 by the first count, which also counts
+what modules install and default values), 2 modules depend on Enterprise.
 
 A made-up Community database, with accounting and modules that declare licence OEEL-1,
 is built with `--edition community`. Expected result: edition "community", no Enterprise
@@ -209,14 +211,28 @@ pytest -m slow
 
 **How to read the figures**
 
-- "Applications with data" tends to overstate. Records that modules install by default
-  (stages, teams, categories) count like any other record.
+- An application has data when one of its removed models holds a **user record**, or an
+  attachment or a message, or when one of its removed fields has a value that is **set**.
+  This is the count behind the "EE applications with data" figure and the data volume
+  factor of the effort estimate:
+  - A record is not a user record when an installed module owns an external identifier
+    for it: default stages, teams, categories and the like. Identifiers made by an import
+    or an export (`__import__`, `__export__`), by Studio, or of a module that is no
+    longer installed do not count as modules', so those records are user data.
+  - A value is set when a check box is checked, a number is not zero, or a text is not
+    empty. Other types (dates, links, selections stored in a translated column, files)
+    count when they are not NULL.
+  - The first count, every record and every value that is not NULL, is still reported
+    next to it ("any stored data", "all records", "values"). An application with only
+    module-installed records and default values is shown as "only default data".
 - When something cannot be checked (no read access, timeout), an application without
   other data is shown as "not verified", and the summary shows the count with a "+".
   The count and the effort estimate are then lower bounds.
-- A removed field "has data" when its column is not NULL. Check boxes, numbers and
-  fields with a default value are often filled on every row, even if the feature was
-  never used. This can make an unused application count as having data.
+- "Has data" can still overstate. A selection or text column filled on every row by a
+  default value, or an attachment on a record that a module installed, counts as data.
+- With `--estimate-counts`, or when a count times out, user records are estimated as the
+  estimate for the table minus the records that modules installed, and whether any value
+  is set is found by looking for one, without an amount. Such figures are marked.
 - The data volume factor of an application only looks at records in its own removed
   models, not at data it keeps in extra fields of remaining models.
 - Only Enterprise applications get an effort line. A technical module with data adds
@@ -260,18 +276,30 @@ pytest -m slow
   evidence. This is a classification rule, not a statement about licence terms. A row
   stays even if a later build changes the manifest, because databases installed from an
   older build still carry the old value.
-- The list covers only what was checked: for the images, every manifest of the two
-  builds above; for the repository, only the files of the listed modules. Newer image
-  builds and the remaining manifests of the `16.0` and `17.0` branches have not been
-  scanned. Another Community module declaring OEEL-1 would be counted as Enterprise.
-  When nothing else points to Enterprise, the edition is then "unclear", with a warning,
-  and an effort estimate is shown that should be checked by hand.
-- A Community module is recognised by "Odoo S.A." in its author, which is also the
-  default for a manifest that names no author. A custom module without an author is
-  therefore classified as Community. Conversely, some official Community modules, mostly
-  localisations, name another author (for example `l10n_it`): they are shown as "custom
-  or other third party". This affects the module counts by origin, not the Enterprise
-  figures or the effort.
+- What was scanned for OEEL-1, on 2026-12-02: every manifest of the images `odoo:16`
+  (build 16.0-20240711) and `odoo:17` (build 17.0-20240312), and every manifest of the
+  public repository at branch `16.0` (commit `57d348c`, 517 modules) and branch `17.0`
+  (commit `396bbff`, 612 modules). Nothing else declares OEEL-1 there. Image builds
+  newer than the two above were not scanned, and a branch moves on. Another Community
+  module declaring OEEL-1 would be counted as Enterprise. When nothing else points to
+  Enterprise, the edition is then "unclear", with a warning, and an effort estimate is
+  shown that should be checked by hand.
+- A module is classified in this order: (1) licensed OEEL-1, unless listed above:
+  Enterprise; (2) named in the list of the official Community source for the version
+  of `base`, [ce_modules.json](edition_readiness/data/ce_modules.json): Odoo Community,
+  whatever its author; (3) "Odoo S.A." in its author (also the default when a manifest
+  names no author): Odoo Community; (4) "Odoo Community Association (OCA)" in its author:
+  OCA; (5) licensed OPL-1: third party, proprietary; (6) anything else: custom or other.
+  Many official modules, mostly localisations, name another author (for example
+  `l10n_ar`, `l10n_de`): the list is what recognises them. Of the 517 and 612 modules,
+  76 and 64 name an author without "Odoo S.A.".
+- The list names every directory with a manifest under `addons/` and `odoo/addons/` of
+  the two branches above (including a few modules that cannot be installed), with the
+  branch, the commit and the date. It is read as data, never executed. Another version
+  has no list: only the author is used, and the report says so. A custom module that
+  reuses an official name would be taken for an official one. To renew the list, make
+  sparse checkouts of the branches (the commands are in the header of
+  [tools/make_ce_modules.py](tools/make_ce_modules.py)) and run that script.
 - Models and fields are matched through the standard external identifiers
   (`model_<model>`, `field_<model>__<field>`) in the first schema of the search path.
 
@@ -293,13 +321,15 @@ This tool does not give legal advice and does not assess contract or licence ter
 | `edition_readiness/core/` | The audit. Standard library only; takes any DB-API cursor, including Odoo's `env.cr`. |
 | `edition_readiness/report/` | HTML and JSON rendering. Standard library only. |
 | `edition_readiness/cli.py` | Command line and the read-only connection. |
-| `edition_readiness/data/` | Mapping table, licence exceptions, effort weights, branding. |
+| `edition_readiness/data/` | Mapping table, licence exceptions, official Community module list, effort weights, branding. |
+| `tools/` | Development helper that renews the official module list from checkouts. Not part of the package. |
 | `tests/` | Tests, the demo database builder and the optional real-schema check. |
 
 To embed the core elsewhere:
 
 ```python
 from edition_readiness.core import (
+    load_ce_modules,
     load_license_exceptions,
     load_mapping,
     load_weights,
@@ -311,6 +341,7 @@ result = run_audit(
     load_mapping(mapping_path),
     load_weights(weights_path),
     license_exceptions=load_license_exceptions(exceptions_path),  # required
+    ce_modules=load_ce_modules(ce_modules_path),  # required
     isolate=lambda: env.cr.savepoint(flush=False),  # a timed-out count must not abort the rest
 )
 ```

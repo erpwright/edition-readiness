@@ -64,7 +64,9 @@ CREATE TABLE account_payment_term_line (id serial PRIMARY KEY, demo_days_offset 
 CREATE TABLE sale_order (
     id serial PRIMARY KEY, name varchar, partner_id integer, subscription_state varchar,
     subscription_end_reason varchar);
-CREATE TABLE account_move (id serial PRIMARY KEY, name varchar, accountant_review_state varchar);
+CREATE TABLE account_move (
+    id serial PRIMARY KEY, name varchar, accountant_review_state varchar,
+    accountant_locked boolean, accountant_weight integer);
 CREATE TABLE account_report (id serial PRIMARY KEY, name jsonb);
 CREATE TABLE stock_picking (id serial PRIMARY KEY, name varchar);
 CREATE TABLE project_project (id serial PRIMARY KEY, name jsonb);
@@ -221,6 +223,14 @@ MODULES = [
     ),
 ]
 
+# Official localisations whose manifest names another author, and a look-alike that is not
+# in the official source (so it must stay "custom"). Authors as in the upstream manifests.
+OFFICIAL_OTHER_AUTHOR = {
+    "l10n_ar": "ADHOC SA",
+    "l10n_de": "openbig.org",
+    "l10n_cz": "26HOUSE",
+}
+NOT_OFFICIAL_LOOK_ALIKE = ("l10n_demo_custom", "Odoo SA")  # no dots: not "Odoo S.A."
 COMMUNITY_LICENSED_AS_ENTERPRISE = ("account_payment_term", "l10n_it_edi_website_sale")
 # Modules that do not exist in every version.
 ONLY_IN_VERSION = {"account_payment_term": ("17.0",)}
@@ -326,6 +336,9 @@ FIELDS = [
         ["account_accountant"],
     ),
     ("account.report", "name", "char", "base", True, None, ["account", "account_reports"]),
+    # Filled on every row by a default value, so they say nothing about use.
+    ("account.move", "accountant_locked", "boolean", "base", True, None, ["account_accountant"]),
+    ("account.move", "accountant_weight", "integer", "base", True, None, ["account_accountant"]),
     (
         "account.payment.term.line",
         "demo_days_offset",
@@ -368,7 +381,10 @@ SELECT 'SENTINEL-ORDER-' || i, 1 + i % 200,
        CASE WHEN i <= 150 THEN 'SENTINEL-STATE' END
 FROM generate_series(1, 600) AS i;
 
-INSERT INTO account_move (name) SELECT 'SENTINEL-MOVE-' || i FROM generate_series(1, 100) AS i;
+INSERT INTO account_move (name, accountant_locked, accountant_weight)
+SELECT 'SENTINEL-MOVE-' || i, false, 0 FROM generate_series(1, 100) AS i;
+INSERT INTO account_reconcile_demo (name)
+SELECT 'SENTINEL-RECONCILE-' || i FROM generate_series(1, 2) AS i;
 INSERT INTO account_payment_term_line (demo_days_offset) SELECT i FROM generate_series(1, 6) AS i;
 UPDATE res_partner SET demo_it_checkout_code = 'SENTINEL-CHECKOUT' WHERE id <= 20;
 
@@ -413,6 +429,33 @@ FROM (VALUES ('helpdesk.ticket', 900), ('documents.document', 60), ('sale.order'
 INSERT INTO ir_config_parameter (key, value) VALUES ('demo.secret', 'SENTINEL-SECRET');
 """
 
+# Who owns an external identifier decides whether a record counts as user data.
+RECORD_IDENTIFIERS = """
+-- Installed by modules: defaults that say nothing about use.
+INSERT INTO ir_model_data (module, name, model, res_id)
+SELECT 'helpdesk', 'team_' || id, 'helpdesk.team', id FROM helpdesk_team;
+INSERT INTO ir_model_data (module, name, model, res_id)
+SELECT 'helpdesk', 'stage_' || id, 'helpdesk.stage', id FROM helpdesk_stage;
+INSERT INTO ir_model_data (module, name, model, res_id)
+SELECT 'sale_subscription', 'plan_default', 'sale.subscription.plan', id
+FROM sale_subscription_plan WHERE id = 1;
+INSERT INTO ir_model_data (module, name, model, res_id)
+SELECT 'documents', 'tag_' || id, 'documents.tag', id FROM documents_tag WHERE id <= 3;
+INSERT INTO ir_model_data (module, name, model, res_id)
+SELECT 'account_accountant', 'reconcile_' || id, 'account.reconcile.demo', id
+FROM account_reconcile_demo;
+INSERT INTO ir_model_data (module, name, model, res_id)
+SELECT 'demo_helpdesk_extra', 'escalation_' || id, 'demo.sla.escalation', id
+FROM demo_sla_escalation WHERE id <= 5;
+-- Not installed by a module: an import, an export, or a module that is gone.
+INSERT INTO ir_model_data (module, name, model, res_id)
+SELECT '__import__', 'tag_' || id, 'documents.tag', id FROM documents_tag WHERE id IN (4, 5);
+INSERT INTO ir_model_data (module, name, model, res_id)
+SELECT 'planning', 'tag_' || id, 'documents.tag', id FROM documents_tag WHERE id = 6;
+INSERT INTO ir_model_data (module, name, model, res_id)
+SELECT '__export__', 'ticket_' || id, 'helpdesk.ticket', id FROM helpdesk_ticket WHERE id <= 10;
+"""
+
 
 def _translated(text):
     return Json(text if isinstance(text, dict) else {"en_US": text})
@@ -430,6 +473,21 @@ def _catalog(version, edition):
             if (m[3] != "OEEL-1" or m[0] in COMMUNITY_LICENSED_AS_ENTERPRISE)
             and m[0] not in left_out
         ]
+        for name, author in OFFICIAL_OTHER_AUTHOR.items():
+            modules.append(
+                (name, "Demo " + name, author, "LGPL-3", False, "installed", ["account"])
+            )
+        modules.append(
+            (
+                NOT_OFFICIAL_LOOK_ALIKE[0],
+                "Demo Localisation",
+                NOT_OFFICIAL_LOOK_ALIKE[1],
+                "LGPL-3",
+                False,
+                "installed",
+                ["account"],
+            )
+        )
         modules.append(
             (
                 "demo_term_extra",
@@ -629,6 +687,8 @@ def build_demo_database(admin_dsn, version, dbname, edition="enterprise"):
             if edition == "enterprise":
                 builder.studio(model_ids)
             cursor.execute(ROWS)
+            if edition == "enterprise":
+                cursor.execute(RECORD_IDENTIFIERS)
     finally:
         connection.close()
     return dsn

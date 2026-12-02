@@ -12,6 +12,7 @@ from . import TOOL_NAME, __version__
 from .core import (
     AuditError,
     AuditOptions,
+    load_ce_modules,
     load_license_exceptions,
     load_mapping,
     load_weights,
@@ -73,6 +74,11 @@ def build_parser():
     scan.add_argument("--mapping", metavar="FILE.csv", help="replace the built-in mapping table")
     scan.add_argument("--weights", metavar="FILE.json", help="replace the built-in effort weights")
     scan.add_argument(
+        "--ce-modules",
+        metavar="FILE.json",
+        help="replace the built-in list of modules of the official Community source",
+    )
+    scan.add_argument(
         "--license-exceptions",
         metavar="FILE.csv",
         help="replace the built-in list of Community modules that declare licence OEEL-1",
@@ -119,6 +125,7 @@ def scan(args):
         license_exceptions = load_license_exceptions(
             args.license_exceptions or data_path("ce_license_exceptions.csv")
         )
+        ce_modules = load_ce_modules(args.ce_modules or data_path("ce_modules.json"))
     except AuditError as exc:
         return _fail(str(exc))
     with open(data_path("branding.json"), encoding="utf-8") as handle:
@@ -136,6 +143,7 @@ def scan(args):
                 weights,
                 AuditOptions(estimate_counts=args.estimate_counts),
                 license_exceptions=license_exceptions,
+                ce_modules=ce_modules,
             )
     except AuditError as exc:
         return _fail(str(exc))
@@ -160,12 +168,13 @@ def scan(args):
     if summary.enterprise_applications_unverified:
         unverified = " (%d more not verified)" % summary.enterprise_applications_unverified
     print(
-        "Enterprise applications with data: %d of %d%s | Enterprise modules: %d | "
-        "dependent modules: %d"
+        "Enterprise applications with data: %d of %d%s (any stored data: %d) | "
+        "Enterprise modules: %d | dependent modules: %d"
         % (
             summary.enterprise_applications_with_data,
             summary.enterprise_applications,
             unverified,
+            summary.enterprise_applications_with_stored_data,
             summary.enterprise_modules,
             summary.dependent_modules,
         )

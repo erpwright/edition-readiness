@@ -3,7 +3,13 @@ import json  # noqa: I001
 import sys
 
 sys.path.insert(0, "/repo/edition_readiness")  # core/ and report/ as top-level packages
-from core import load_license_exceptions, load_mapping, load_weights, run_audit  # noqa: E402
+from core import (  # noqa: E402
+    load_ce_modules,
+    load_license_exceptions,
+    load_mapping,
+    load_weights,
+    run_audit,
+)
 from report import build_document, render_html, to_json  # noqa: E402
 
 result = run_audit(
@@ -14,6 +20,7 @@ result = run_audit(
     license_exceptions=load_license_exceptions(
         "/repo/edition_readiness/data/ce_license_exceptions.csv"
     ),
+    ce_modules=load_ce_modules("/repo/edition_readiness/data/ce_modules.json"),
 )
 document = build_document(result, "edition-readiness", "in-odoo", "2026-01-01T00:00:00+00:00")
 page = render_html(document, "minimal", {"brand": "Demo"})
