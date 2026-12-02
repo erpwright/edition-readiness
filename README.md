@@ -113,7 +113,7 @@ variables apply.
 | `--out FILE.html` | HTML report. One file, no script, nothing loaded from outside: opens offline, works on a phone, prints to PDF on A4 portrait with the "At a glance" page first. |
 | `--json FILE.json` | The same data as JSON (`schema_version` `0.2`). At least one of `--out` and `--json` is required. |
 | `--title TEXT` | Report title. |
-| `--branding full\|minimal\|none` | `full` (default) adds a brand line and a "Next steps" section from `branding.json`; `minimal` keeps one author line; `none` shows no brand. The look is the same in all three. |
+| `--branding full\|minimal\|none` | `full` (default) adds a brand line and a "Next steps" section with the website and the contact e-mail address from `branding.json`; `minimal` keeps one author line, with no website and no address; `none` shows no brand. The look is the same in all three. |
 | `--timeout SECONDS` | Statement timeout, 60 by default. A row or value count that exceeds it falls back to the planner estimate and is marked as such. Attachment and message counts that exceed it are reported as unknown. |
 | `--estimate-counts` | Estimate row and field value counts from planner statistics instead of counting. Less accurate. Attachments and messages are still counted, and an empty result is checked against the table. |
 | `--mapping FILE.csv` | Replaces the built-in table of alternatives. Same columns as [ee_ce_map.csv](edition_readiness/data/ee_ce_map.csv). |
@@ -136,6 +136,30 @@ holds names of modules, models and fields, and counts; never record content.
 sample values; every built-in mapping row is still a draft (`reviewed=no`). Without any
 Enterprise module the report shows no hours at all: the estimate is "not applicable",
 and the JSON totals are `null`.
+
+**The mapping table** ([ee_ce_map.csv](edition_readiness/data/ee_ce_map.csv)) covers 35
+Enterprise modules on 16.0 and 17.0 (45 rows; one row can serve both versions). For each
+it names the Community (`core:`) or OCA (`oca:<repository>/<module>`) modules that cover
+part of the need, how much they cover, how much data would have to move, an hours range
+and what is missing; a few rows have no option yet. **All rows are drafts
+(`reviewed=no`)**: the options were checked to exist and to be installable on their
+branch, but nobody has yet judged by hand how well they fit. A report that uses any
+unreviewed row carries a "Draft mapping" notice, once.
+
+To check the table against GitHub after changing it, and before a release (development
+only: the script reads public GitHub pages, so it needs the network, which the tool
+itself never does; it is not part of the package, the wheel or the source distribution):
+
+```sh
+python -I tools/check_mapping.py
+```
+
+It looks up every `core:` and `oca:` option on the branch of each version of its row and
+checks that the module has a manifest that does not set `installable` to `False`. No
+token is needed; if `GITHUB_TOKEN` is set it is used to raise the rate limit. Exit status
+0: all options pass; 1: an option is missing or not installable; 2: nothing failed but
+some could not be checked (network, rate limit). `--json-out FILE` also writes the
+results as JSON, and `--csv FILE` checks another table.
 
 ## Try it on the demo database
 
@@ -332,7 +356,7 @@ This tool does not give legal advice and does not assess contract or licence ter
 | `edition_readiness/report/` | HTML and JSON rendering. Standard library only. |
 | `edition_readiness/cli.py` | Command line and the read-only connection. |
 | `edition_readiness/data/` | Mapping table, licence exceptions, official Community module list, effort weights, branding. |
-| `tools/` | Development helper that renews the official module list from checkouts. Not part of the package. |
+| `tools/` | Development helpers, not part of the package: `make_ce_modules.py` renews the official module list from checkouts; `check_mapping.py` checks the mapping table against GitHub. |
 | `tests/` | Tests, the demo database builder and the optional real-schema check. |
 
 To embed the core elsewhere:

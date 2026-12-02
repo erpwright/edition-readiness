@@ -40,6 +40,7 @@ def test_scan_writes_both_reports(version, demo_dsns, tmp_path):
     page = html_path.read_text(encoding="utf-8")
     assert page.startswith("<!DOCTYPE html>") and "Demo Co readiness" in page
     assert 'id="next-steps"' in page, "branding is full by default"
+    assert '<a href="mailto:hello@erpwright.com">' in page
     data = json.loads(json_path.read_text(encoding="utf-8"))
     assert data["overview"]["series"] == version
     assert data["generated_at"].endswith("+00:00")
@@ -100,7 +101,8 @@ def test_options_reach_the_audit(demo_dsns, tmp_path, weights):
     apps = {a["module"]: a for a in data["enterprise_applications"]}
     assert apps["helpdesk"]["mapping"]["reviewed"] is True
     assert apps["documents"]["mapping"] is None
-    assert "ERPwright" not in html_path.read_text(encoding="utf-8")
+    page = html_path.read_text(encoding="utf-8")
+    assert "ERPwright" not in page and "hello@erpwright.com" not in page
 
 
 @pytest.mark.parametrize(

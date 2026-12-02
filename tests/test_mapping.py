@@ -17,10 +17,13 @@ ROW = "demo,16.0;17.0,Area,core:web;oca:web/web_responsive,partial,none,1,3,Gaps
 def test_bundled_table(mapping):
     with open(data_path("ee_ce_map.csv"), encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
-    assert len(rows) == 20
-    assert len({row["ee_module"] for row in rows}) == 19
+    assert len(rows) == 45
+    assert len({row["ee_module"] for row in rows}) == 35
     assert {row["reviewed"] for row in rows} == {"no"}
     assert not any(entry["reviewed"] for entry in mapping.values())
+    # One entry per module and version: the loader refuses a pair listed twice.
+    assert len(mapping) == 70
+    assert {version for _module, version in mapping} == {"16.0", "17.0"}
 
 
 def test_lookup_by_module_and_version(mapping):

@@ -119,10 +119,12 @@ def test_html_is_well_formed_and_self_contained(request, which, mode):
     assert "@import" not in page and "@font-face" not in page
     assert all(match.startswith("#") for match in re.findall(r"url\(([^)]*)\)", page))
     assert "javascript:" not in page.lower()
-    # The one external address allowed is the website of the branding, in mode "full".
+    # The only external addresses are the website and the e-mail address of the branding,
+    # and only in mode "full".
     allowed = {BRANDING["website"]} if mode == "full" else set()
     assert set(URL.findall(page)) <= allowed
-    assert all(link.startswith("#") or link == BRANDING["website"] for link in parsed.links)
+    contacts = {BRANDING["website"], "mailto:" + BRANDING["email"]} if mode == "full" else set()
+    assert all(link.startswith("#") or link in contacts for link in parsed.links)
     anchors = [link[1:] for link in parsed.links if link.startswith("#")]
     assert anchors and set(anchors) <= set(parsed.ids)
     assert len(parsed.ids) == len(set(parsed.ids))
@@ -409,9 +411,15 @@ def test_branding_full(document):
     assert 'id="next-steps"' in page and "Next steps" in page
     assert '<p class="brand">ERPwright</p>' in page
     assert '<a href="https://erpwright.com">https://erpwright.com</a>' in page
-    assert "mailto:" not in page, "the e-mail address is empty"
-    with_email = render_html(document, "full", dict(BRANDING, email="hello@example.test"))
-    assert '<a href="mailto:hello@example.test">' in with_email
+    # The address of the built-in branding, in the "Next steps" section.
+    assert BRANDING["email"] == "hello@erpwright.com"
+    steps_section = page[page.index('id="next-steps"') : page.index("<footer>")]
+    assert '<a href="mailto:hello@erpwright.com">hello@erpwright.com</a>' in steps_section
+    assert page.count("mailto:") == 1
+    without = render_html(document, "full", dict(BRANDING, email=""))
+    assert "mailto:" not in without, "no address, no link"
+    other = render_html(document, "full", dict(BRANDING, email="hello@example.test"))
+    assert '<a href="mailto:hello@example.test">' in other
     steps = page[page.index('id="next-steps"') : page.index("<footer>")]
     for text in (
         "reviews the mapping",
@@ -432,6 +440,7 @@ def test_branding_minimal_is_one_author_line(document):
     page = render_html(document, "minimal", BRANDING)
     assert page.count("ERPwright") == 1 and "Author: ERPwright" in page
     assert "Next steps" not in page and "erpwright.com" not in page
+    assert "mailto:" not in page and BRANDING["email"] not in page
     assert 'id="next-steps"' not in page and 'class="brand"' not in page
     assert all(link.startswith("#") for link in _parse(page).links)
 
@@ -439,6 +448,7 @@ def test_branding_minimal_is_one_author_line(document):
 def test_branding_none(document):
     page = render_html(document, "none", BRANDING)
     assert "ERPwright" not in page and "erpwright" not in page and "Next steps" not in page
+    assert "mailto:" not in page and BRANDING["email"] not in page
 
 
 def test_branding_rejects_unknown_mode_and_script_links(document):

@@ -613,7 +613,7 @@
         "data_migration": "none",
         "effort_low_h": 4.0,
         "effort_high_h": 12.0,
-        "gaps": "stock_barcodes not found on the OCA 17.0 branch (checked 2026-11-30)",
+        "gaps": "stock_barcodes not found on the OCA 17.0 branch (checked 2026-12-02)",
         "reviewed": false
       }
     },

@@ -11,9 +11,13 @@ First version of the audit core and the command line.
 - Detection of Enterprise applications and technical modules, modules depending on
   Enterprise, models and fields that would be removed (with record, value, attachment
   and message counts), and Studio and manual customizations with risk flags.
-- Mapping table of community options (20 draft rows, none reviewed yet) and an
-  indicative effort estimate from sample weights. Both can be replaced from the
-  command line.
+- Mapping table of community options (45 draft rows for 35 Enterprise modules on 16.0
+  and 17.0, none reviewed yet) and an indicative effort estimate from sample weights.
+  Both can be replaced from the command line. The 20 first rows are unchanged but for the
+  date in one note; the others add, among others, manufacturing (PLM, work orders), HR
+  (appraisals, payroll), marketing automation, appointments, rental, VoIP, invoice
+  recognition, German, French, Belgian and Dutch reports, Sendcloud and DHL. Eight rows
+  have no option yet.
 - Planner estimates when a count times out, or on request with `--estimate-counts`.
 - Unreadable tables are reported as such, never as missing or empty. An application
   whose data cannot be checked is marked "not verified", not "no data".
@@ -48,6 +52,14 @@ First version of the audit core and the command line.
 - Keyword "odoo" added to the package metadata, to say which databases it is for.
 - A database is reported as "unclear" rather than Enterprise when other OEEL-1 modules
   are installed without `web_enterprise` or any Enterprise application.
+- `tools/check_mapping.py`, for development only: checks every `core:` and `oca:` option
+  of the mapping table on GitHub (module present on the branch of its version, manifest
+  not `installable: False`). It needs the network, so it stays outside the package, the
+  wheel and the source distribution; the tool itself still never uses the network. No
+  token needed, `GITHUB_TOKEN` is used when set. Tested offline.
+- The contact address `hello@erpwright.com` is set in `branding.json`. It is shown as a
+  `mailto:` link in the "Next steps" section of `--branding full`, and nowhere with
+  `minimal` or `none`.
 - Demo database builder, tests, and an optional check against a real Community schema.
 
 ### Changed
