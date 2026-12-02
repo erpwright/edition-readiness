@@ -1,0 +1,162 @@
+<section class="container py-4">
+
+    <div class="row">
+        <div class="col-lg-12">
+            <h1 class="display-4" style="font-weight: 600;">Edition Readiness Report</h1>
+            <p class="lead" style="margin-top: 12px;">
+                A read-only inventory of what your database is made of: installed modules by
+                license, data held in edition-specific models, Studio customizations and the
+                modules that depend on them. For Odoo 17.
+            </p>
+        </div>
+    </div>
+
+    <div class="row" style="margin-top: 24px;">
+        <div class="col-lg-12">
+            <img class="img-fluid" src="report_glance_screenshot.png"
+                 alt="The first page of a readiness report: a short conclusion, four figures and one line per Enterprise application"
+                 style="border: 1px solid #dee2e6;"/>
+            <p class="text-muted small" style="margin-top: 6px;">
+                The first page of a report, on a made-up database.
+            </p>
+        </div>
+    </div>
+
+    <div class="row" style="margin-top: 32px;">
+        <div class="col-lg-12">
+            <h2 style="font-size: 1.6rem;">What the report tells you</h2>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-6" style="margin-top: 16px;">
+            <h3 style="font-size: 1.15rem;">Modules by license</h3>
+            <p>
+                Every installed module is placed as Community, Enterprise (license OEEL-1),
+                OCA or other third party. Official Community modules that declare the
+                Enterprise license are recognized by name and listed with the reason, so they
+                are not counted as Enterprise.
+            </p>
+        </div>
+        <div class="col-md-6" style="margin-top: 16px;">
+            <h3 style="font-size: 1.15rem;">Data in edition-specific models</h3>
+            <p>
+                For each Enterprise application: the records created by users, attachments,
+                messages and fields that hold values, in the models that only Enterprise
+                modules define. Counts only: no record content is read or stored.
+            </p>
+        </div>
+        <div class="col-md-6" style="margin-top: 16px;">
+            <h3 style="font-size: 1.15rem;">Studio and manual customizations</h3>
+            <p>
+                Custom fields, models and views, with risk flags for the ones that rely on
+                Enterprise models, fields or views.
+            </p>
+        </div>
+        <div class="col-md-6" style="margin-top: 16px;">
+            <h3 style="font-size: 1.15rem;">Dependencies</h3>
+            <p>
+                Modules, including your own, that depend directly or indirectly on an
+                Enterprise module, with the chain that links them.
+            </p>
+        </div>
+        <div class="col-md-6" style="margin-top: 16px;">
+            <h3 style="font-size: 1.15rem;">Community options</h3>
+            <p>
+                For 35 Enterprise modules, the matching Community or OCA modules, how far
+                they cover the function and how heavy the data migration would be. This table
+                is a draft that has not been reviewed yet.
+            </p>
+        </div>
+        <div class="col-md-6" style="margin-top: 16px;">
+            <h3 style="font-size: 1.15rem;">Indicative effort</h3>
+            <p>
+                A range of hours computed from sample weights. It is not a quote. On a
+                database without Enterprise modules it reads "Not applicable".
+            </p>
+        </div>
+    </div>
+
+    <div class="row" style="margin-top: 32px;">
+        <div class="col-lg-12">
+            <h2 style="font-size: 1.6rem;">How to use it</h2>
+            <ol>
+                <li>Open <b>Settings &gt; Readiness Report</b>.</li>
+                <li>Press <b>New</b>, then <b>Run scan</b>.</li>
+                <li>Download the HTML report, a single page that opens in any browser, or the JSON data.</li>
+            </ol>
+            <p>
+                Each scan is kept as a record, so the list shows the history. Deleting a
+                record deletes its two files.
+            </p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6" style="margin-top: 8px;">
+            <img class="img-fluid" src="scan_form.png"
+                 alt="A finished scan: figures of the summary and buttons to download the report"
+                 style="border: 1px solid #dee2e6;"/>
+            <p class="text-muted small" style="margin-top: 6px;">A finished scan.</p>
+        </div>
+        <div class="col-md-6" style="margin-top: 8px;">
+            <img class="img-fluid" src="scan_history.png"
+                 alt="The list of earlier scans with edition, figures and indicative effort"
+                 style="border: 1px solid #dee2e6;"/>
+            <p class="text-muted small" style="margin-top: 6px;">The history of scans.</p>
+        </div>
+    </div>
+
+    <div class="row" style="margin-top: 32px;">
+        <div class="col-lg-12">
+            <h2 style="font-size: 1.6rem;">What it does to your database</h2>
+            <ul>
+                <li>
+                    It reads only. The scan opens a database cursor of its own, declares the
+                    transaction read only before anything else and rolls it back at the end.
+                </li>
+                <li>
+                    It writes one record per scan and two attachments (the HTML report and the
+                    JSON file), nothing else.
+                </li>
+                <li>
+                    It makes no network call, has no scheduled action, reads no configuration
+                    parameter and sends no data anywhere. Nothing is collected.
+                </li>
+                <li>
+                    It does not change any module and does not touch the checks that Odoo
+                    Enterprise runs for its own subscription.
+                </li>
+                <li>
+                    Only users of the group <i>Settings</i> see the menu and the scans.
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="row" style="margin-top: 24px;">
+        <div class="col-lg-12">
+            <h2 style="font-size: 1.6rem;">Good to know</h2>
+            <ul>
+                <li>It depends on the module <i>base</i> only, so it installs on Community and on Enterprise.</li>
+                <li>Tested on Odoo 16.0 and 17.0 databases. Other versions get a warning in the report.</li>
+                <li>
+                    Counts that take longer than 30 seconds are replaced by the planner's
+                    estimate and marked as such.
+                </li>
+                <li>The figures and the table of options are a starting point for a review, not a plan.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="row" style="margin-top: 24px; margin-bottom: 16px;">
+        <div class="col-lg-12">
+            <h2 style="font-size: 1.6rem;">Support</h2>
+            <p>
+                Questions about this module:
+                <a href="mailto:hello@erpwright.com">hello@erpwright.com</a>.
+                License: LGPL-3. Author: ERPwright. This is a beta version (0.1).
+            </p>
+        </div>
+    </div>
+
+</section>

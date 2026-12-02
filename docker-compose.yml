@@ -1,0 +1,47 @@
+# Odoo 17 Community (official image) and PostgreSQL, to test the module on a throwaway
+# database. The passwords below are test values for these disposable containers.
+#
+#   docker compose run --rm odoo odoo -d test17 -i account,edition_readiness_report \
+#       --without-demo=all --test-enable --test-tags=/edition_readiness_report --stop-after-init
+#
+# "account" is installed on purpose: Accounting brings modules that declare the Enterprise
+# license although they are Community, and a clean database with Accounting must still report
+# no Enterprise module. Clean up with: docker compose down -v
+name: edition-readiness-report-17
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+      POSTGRES_DB: postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  odoo:
+    image: odoo:17
+    # "docker compose up odoo" serves the database demo17; the commands above replace this.
+    command: ["odoo", "-d", "demo17", "--db-filter=^demo17$"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: db
+      USER: odoo
+      PASSWORD: odoo
+    ports:
+      - "127.0.0.1:8069:8069"
+    volumes:
+      - ./edition_readiness_report:/mnt/extra-addons/edition_readiness_report:ro
+      - ./dev:/mnt/dev:ro
+      - odoo-data:/var/lib/odoo
+
+volumes:
+  db-data:
+  odoo-data:

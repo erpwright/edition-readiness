@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cover</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 1120px; height: 560px; overflow: hidden; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: #ffffff;
+         background: linear-gradient(120deg, #1d3d6b 0%, #1f8a86 100%); position: relative; }
+  .left { position: absolute; left: 72px; top: 64px; width: 560px; }
+  .mark { width: 96px; height: 96px; }
+  h1 { font-size: 64px; line-height: 1.05; margin: 28px 0 18px; font-weight: 700; letter-spacing: -0.5px; }
+  p.lead { font-size: 26px; line-height: 1.35; margin: 0 0 28px; color: #e4f1f1; }
+  .chips span { display: inline-block; margin: 0 10px 10px 0; padding: 7px 16px; border-radius: 999px;
+                background: rgba(255,255,255,0.16); font-size: 19px; }
+  .card { position: absolute; right: 64px; top: 70px; width: 372px; background: #ffffff; color: #1c2b3a;
+          border-radius: 18px; padding: 26px 28px 22px; box-shadow: 0 18px 40px rgba(0,0,0,0.28); }
+  .card h2 { font-size: 20px; margin: 0 0 4px; color: #1d3d6b; }
+  .card .sub { font-size: 14px; color: #5b6b7a; margin: 0 0 18px; }
+  .row { margin: 0 0 14px; }
+  .row .top { display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 5px; }
+  .track { height: 14px; border-radius: 7px; background: #dbe6ef; }
+  .fill { height: 14px; border-radius: 7px; background: #1f8a86; }
+  .fill.low { background: #f2b134; }
+  .foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid #e3eaf0; font-size: 14px; color: #5b6b7a; }
+</style>
+</head>
+<body>
+<div class="left">
+  <svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" aria-hidden="true">
+    <rect x="8" y="8" width="240" height="240" rx="56" fill="#ffffff" fill-opacity="0.16"/>
+    <rect x="62" y="44" width="124" height="168" rx="14" fill="#ffffff"/>
+    <rect x="82" y="68" width="48" height="10" rx="5" fill="#1d3d6b"/>
+    <rect x="82" y="96" width="84" height="12" rx="6" fill="#bcd2e6"/><rect x="82" y="96" width="62" height="12" rx="6" fill="#1f8a86"/>
+    <rect x="82" y="120" width="84" height="12" rx="6" fill="#bcd2e6"/><rect x="82" y="120" width="38" height="12" rx="6" fill="#1f8a86"/>
+    <rect x="82" y="144" width="84" height="12" rx="6" fill="#bcd2e6"/><rect x="82" y="144" width="74" height="12" rx="6" fill="#1f8a86"/>
+    <circle cx="168" cy="176" r="38" fill="#f2b134"/>
+    <path d="M149 176 l13 13 l25 -27" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <h1>Edition Readiness Report</h1>
+  <p class="lead">Modules by license, data in edition-specific models, Studio customizations and dependencies.</p>
+  <div class="chips"><span>Odoo 17</span><span>Read-only scan</span><span>Nothing leaves your server</span></div>
+</div>
+<div class="card">
+  <h2>At a glance</h2>
+  <p class="sub">Example on a made-up database</p>
+  <div class="row"><div class="top"><span>Subscriptions</span><span>40 records</span></div><div class="track"><div class="fill" style="width: 100%"></div></div></div>
+  <div class="row"><div class="top"><span>Helpdesk</span><span>24 records</span></div><div class="track"><div class="fill" style="width: 60%"></div></div></div>
+  <div class="row"><div class="top"><span>Documents</span><span>12 records</span></div><div class="track"><div class="fill low" style="width: 30%"></div></div></div>
+  <div class="foot">3 of 4 Enterprise applications hold data</div>
+</div>
+</body>
+</html>
