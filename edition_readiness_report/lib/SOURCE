@@ -1,0 +1,12 @@
+Copy of the audit core, the report builders and their data files.
+Written by tools/sync_core.py on the main branch. Do not edit by hand: change main and
+run the script again.
+
+tree_sha256 is the SHA-256 of the lines '<sha256 of the file> <path below lib/>', one
+per file of lib/ other than this one, sorted by path, each ending in a line feed.
+
+source: erpwright/edition-readiness, branch main
+commit: ef825a7ab7d6ac2f8ac4b967a9c525d6265c5c93
+commit_date: 2026-12-02T09:20:42+07:00
+tool_version: 0.1.0
+tree_sha256: 5b9a832fb76b43851fcd4c64f0cd12fe68a924cdb4788476aceabb58c2c66fb1

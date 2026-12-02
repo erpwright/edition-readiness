@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_edition_readiness_run_form" model="ir.ui.view">
+        <field name="name">edition.readiness.run.form</field>
+        <field name="model">edition.readiness.run</field>
+        <field name="arch" type="xml">
+            <form string="Readiness scan">
+                <header>
+                    <button name="action_run_scan" type="object" string="Run scan"
+                            class="btn-primary" states="draft,failed"/>
+                    <button name="action_download_html" type="object" string="Download report (HTML)"
+                            class="btn-primary" states="done"/>
+                    <button name="action_download_json" type="object" string="Download data (JSON)"
+                            states="done"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Name of the scan"/></h1>
+                    </div>
+                    <p class="text-muted" states="draft">
+                        A scan only reads this database: it changes nothing and sends nothing
+                        anywhere. It can take a minute on a large database.
+                    </p>
+                    <group states="failed">
+                        <field name="error_message" nolabel="1" colspan="2"/>
+                    </group>
+                    <group states="done">
+                        <group string="Scan">
+                            <field name="run_date"/>
+                            <field name="user_id"/>
+                            <field name="odoo_series"/>
+                            <field name="edition"/>
+                            <field name="tool_version"/>
+                            <field name="incomplete"/>
+                        </group>
+                        <group string="Summary">
+                            <field name="enterprise_applications"/>
+                            <field name="enterprise_applications_with_data"/>
+                            <field name="enterprise_modules"/>
+                            <field name="dependent_modules"/>
+                            <field name="removed_models"/>
+                            <field name="user_records_in_removed_models"/>
+                            <field name="removed_fields_with_data"/>
+                            <field name="studio_items"/>
+                            <field name="studio_high_risk_items"/>
+                            <field name="effort_display"/>
+                        </group>
+                    </group>
+                    <group string="Notes of the scan"
+                           attrs="{'invisible': ['|', ('state', '!=', 'done'), ('warnings_text', '=', False)]}">
+                        <field name="warnings_text" nolabel="1" colspan="2"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_edition_readiness_run_tree" model="ir.ui.view">
+        <field name="name">edition.readiness.run.tree</field>
+        <field name="model">edition.readiness.run</field>
+        <field name="arch" type="xml">
+            <tree string="Readiness scans"
+                  decoration-muted="state == 'draft'" decoration-danger="state == 'failed'">
+                <field name="name"/>
+                <field name="run_date"/>
+                <field name="user_id"/>
+                <field name="odoo_series"/>
+                <field name="edition" widget="badge"/>
+                <field name="enterprise_applications_with_data" optional="show"/>
+                <field name="enterprise_modules" optional="show"/>
+                <field name="dependent_modules" optional="hide"/>
+                <field name="user_records_in_removed_models" optional="hide"/>
+                <field name="studio_high_risk_items" optional="hide"/>
+                <field name="effort_display" optional="show"/>
+                <field name="state" widget="badge"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_edition_readiness_run_search" model="ir.ui.view">
+        <field name="name">edition.readiness.run.search</field>
+        <field name="model">edition.readiness.run</field>
+        <field name="arch" type="xml">
+            <search string="Search scans">
+                <field name="name"/>
+                <field name="user_id"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <filter name="failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <separator/>
+                <filter name="enterprise" string="Enterprise"
+                        domain="[('edition', '=', 'enterprise')]"/>
+                <filter name="community" string="Community"
+                        domain="[('edition', '=', 'community')]"/>
+                <group expand="0" string="Group by">
+                    <filter name="group_edition" string="Edition" context="{'group_by': 'edition'}"/>
+                    <filter name="group_series" string="Odoo version"
+                            context="{'group_by': 'odoo_series'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_edition_readiness_run" model="ir.actions.act_window">
+        <field name="name">Readiness Report</field>
+        <field name="res_model">edition.readiness.run</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Run your first readiness scan</p>
+            <p>
+                Create a scan and press <i>Run scan</i>. The report lists the installed
+                modules by license, the data held in edition-specific models, the Studio
+                customizations and the modules that depend on them.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_edition_readiness_run"
+              name="Readiness Report"
+              parent="base.menu_administration"
+              action="action_edition_readiness_run"
+              groups="base.group_system"
+              sequence="900"/>
+
+</odoo>
