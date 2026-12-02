@@ -253,12 +253,12 @@ def _section(page, anchor, following):
 def test_community_report_shows_no_hours(version, community_dsns, scan, mode):
     result = scan(community_dsns[version])
     page = render_html(_document(result), mode, BRANDING)
-    summary = _section(page, "summary", "applications")
-    card = '<div class="value">Not applicable</div><div class="label">Indicative effort</div>'
+    summary = _section(page, "summary", "charts")
+    card = '<div class="label">Indicative effort</div><div class="value">Not applicable</div>'
     assert card in summary
-    effort = _section(page, "effort", "method")
-    assert NOT_APPLICABLE in effort
-    assert "<table" not in effort
+    assert "no effort to estimate" in summary
+    assert 'id="effort"' not in page and "<table" not in summary
+    assert NOT_APPLICABLE not in page
     assert DISCLAIMER not in page
     assert "fixed price" not in page
     body = page[page.index("</style>") :]
@@ -271,7 +271,7 @@ def test_community_report_shows_no_hours(version, community_dsns, scan, mode):
 def test_report_lists_reclassified_modules(version, community_dsns, scan):
     result = scan(community_dsns[version])
     page = render_html(_document(result), "none", BRANDING)
-    summary = _section(page, "summary", "applications")
+    summary = page[page.index('id="appendix"') :]
     assert "OEEL-1 modules treated as Community" in summary
     assert "yes, only in modules treated as Community (listed below)" in summary
     assert "not a statement about licence terms" in summary
@@ -287,7 +287,7 @@ def test_report_lists_reclassified_modules(version, community_dsns, scan):
 def test_enterprise_report_keeps_the_estimate_and_lists_them_too(result):
     page = render_html(_document(result), "full", BRANDING)
     assert "OEEL-1 modules treated as Community" in page
-    assert DISCLAIMER in page and "turns the estimate into a fixed price" in page
+    assert DISCLAIMER in page and "turns the indicative effort into a fixed price" in page
 
 
 def test_no_such_table_when_nothing_is_reclassified(demo_dsns, scan):

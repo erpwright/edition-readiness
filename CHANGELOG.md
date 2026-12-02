@@ -49,3 +49,30 @@ First version of the audit core and the command line.
 - A database is reported as "unclear" rather than Enterprise when other OEEL-1 modules
   are installed without `web_enterprise` or any Enterprise application.
 - Demo database builder, tests, and an optional check against a real Community schema.
+
+### Changed
+
+- The HTML report was redesigned; the JSON is unchanged (`schema_version` 0.2). It now
+  opens with "At a glance", a page of its own when printed: a conclusion written from the
+  figures with fixed sentences (one set each for Enterprise, Community and unclear
+  databases), four figures (applications with data, records to migrate, high-risk
+  customizations, indicative effort), and one row per Enterprise application with its
+  data volume, coverage and data migration, with a key for the badges. Three inline SVG
+  charts follow (data by application, effort by kind of work as a low-to-high range,
+  installed modules by origin), each with a text description and a table or legend.
+  Then come the Enterprise applications with their Community and OCA options, the
+  customizations at risk, the effort table, and a technical appendix that keeps every
+  figure and table of the earlier report (scan details, technical modules, removed
+  models and fields, all Studio items, OEEL-1 modules treated as Community, method and
+  limitations) and adds a glossary.
+- Function names come before technical names. Dates read "2 December 2026, 14:05 UTC".
+  Hours are rounded to whole hours (the JSON keeps the exact figures); numbers have
+  thousands separators. The "draft mapping" notice appears once, not on every row.
+  Sections that would be empty, such as the Enterprise ones on a Community database, are
+  left out of the report and its contents; one sentence says so.
+- With `--branding full`, a brand line opens the report and the "Next steps" section lists
+  what a manual audit adds (placeholder wording, to be replaced by the text of package
+  2.1). `minimal` keeps one author line; `none` shows no brand. One palette for all three.
+- Printing is A4 portrait (it was landscape), with table headers repeated and rows kept
+  whole. The page loads nothing and runs no script; it is about 55 KB for the demo database.
+

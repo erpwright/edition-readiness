@@ -202,15 +202,18 @@ def test_schema_version_and_both_counts_in_the_json(result):
 def test_report_shows_both_counts(result):
     document = build_document(result, "edition-readiness", "0", "2026-01-01T00:00:00+00:00")
     page = render_html(document, "none", BRANDING)
-    summary = page[page.index('id="summary"') : page.index('id="applications"')]
-    assert '<div class="value">3</div><div class="label">EE applications with data</div>' in summary
-    assert "Enterprise applications with any stored data" in summary
-    assert "<td>4</td>" in summary  # the first count
-    applications = page[page.index('id="applications"') : page.index('id="technical"')]
+    glance = page[page.index('id="summary"') : page.index('id="charts"')]
+    assert '<div class="label">Applications with data</div><div class="value">3<' in glance
+    assert "817 counting those installed by modules" in glance
+    details = page[page.index('id="scan-details"') : page.index('id="technical"')]
+    assert "Enterprise applications with any stored data" in details
+    assert "<td>4</td>" in details  # the first count
+    assert "Records in those models: user records" in details
+    applications = page[page.index('id="applications"') : page.index('id="risks"')]
     assert "only default data" in applications
-    assert "no user records; 2 record(s) installed by modules" in applications
-    assert "2 removed field(s) hold only default values" in applications
-    assert "320 user record(s) in 1 model(s); 328 in total" in applications
+    assert "no user records; 2 records installed by modules" in applications
+    assert "2 removed fields holding only default values" in applications
+    assert "320 user records in 1 model; 328 in all" in applications
     models = page[page.index('id="removed-models"') : page.index('id="removed-fields"')]
     assert "User records" in models and "All records" in models
     fields = page[page.index('id="removed-fields"') : page.index('id="studio"')]

@@ -304,7 +304,8 @@ def test_application_that_cannot_be_checked_is_not_called_empty(scratch_dsn, lim
 
     document = build_document(result, "edition-readiness", "0", "2026-01-01T00:00:00+00:00")
     page = render_html(document, "none")
-    assert '<div class="value">2 +</div><div class="label">EE applications with data' in page
+    assert '<div class="value">2+<span class="of"> of 5</span></div>' in page
+    assert "</strong> could not be checked, so it is not counted." in page
     assert "not verified" in page
 
 

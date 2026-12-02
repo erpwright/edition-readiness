@@ -1,19 +1,42 @@
 """Renders a report document (see document.py) as one self-contained HTML file.
 
-Every value goes through html.escape. Table cells are escaped unless they are
-wrapped in :class:`Raw`, which is only used for markup built in this module.
+Reading order: a header, "At a glance" (one printed page), charts, the main findings,
+then a technical appendix with everything behind the figures. Every value goes
+through html.escape (see markup.py); the page holds no script and loads nothing.
 """
 
-import html
-
+from .charts import effort_chart, origin_chart, records_chart
+from .figures import (
+    count_noun,
+    count_text,
+    hours,
+    hours_range,
+    number,
+    readable_time,
+    size_text,
+)
+from .markup import (
+    Raw,
+    badge,
+    bullet_list,
+    code,
+    esc,
+    join,
+    name_cell,
+    paragraph,
+    section,
+    subsection,
+    table,
+)
 from .style import CSS
+from .verdict import verdict_html
 
 BRANDING_MODES = ("full", "minimal", "none")
 
 _EDITIONS = {
     "enterprise": "Enterprise",
     "community": "Community",
-    "unclear": "Unclear (see notes)",
+    "unclear": "Edition unclear",
 }
 _CATEGORIES = {
     "enterprise": "Enterprise",
@@ -39,57 +62,11 @@ _TABLE_STATUS = {
     "unsupported_name": "unsupported table name",
     "no_access": "no read access",
 }
+# Rows of the per-application strip on the first page; the rest is summed up in a line.
+_STRIP_LIMIT = 8
 
 
-class Raw(str):
-    """A string that is already safe HTML."""
-
-
-def esc(value):
-    if isinstance(value, Raw):
-        return value
-    return Raw(html.escape("" if value is None else str(value), quote=True))
-
-
-def code(value):
-    """A technical name, allowed to wrap after "_", "." and "/" in narrow columns."""
-    text = str(esc(value))
-    for separator in ("_", ".", "/"):
-        text = text.replace(separator, separator + "<wbr>")
-    return Raw("<code>%s</code>" % text)
-
-
-def badge(text, tone="neutral"):
-    return Raw('<span class="badge %s">%s</span>' % (esc(tone), esc(text)))
-
-
-def join(parts, separator=" "):
-    return Raw(separator.join(esc(p) for p in parts))
-
-
-def bullet_list(items):
-    if not items:
-        return Raw("—")
-    return Raw('<ul class="plain">%s</ul>' % "".join("<li>%s</li>" % esc(item) for item in items))
-
-
-def number(value):
-    return format(value, ",")
-
-
-def hours(value):
-    return format(round(value, 2), ",g") if value < 1000000 else number(int(value))
-
-
-def size_text(value):
-    if value is None:
-        return "—"
-    amount = float(value)
-    for unit in ("B", "KB", "MB", "GB"):
-        if amount < 1024:
-            return "%d B" % value if unit == "B" else "%.1f %s" % (amount, unit)
-        amount /= 1024
-    return "%.1f TB" % amount
+# -- cells -----------------------------------------------------------------------
 
 
 def count_cell(count):
@@ -100,45 +77,6 @@ def count_cell(count):
     if count["estimate"]:
         return Raw("≈&nbsp;%s %s" % (number(count["value"]), badge("estimate", "warn")))
     return esc(number(count["value"]))
-
-
-def table(headers, rows, numeric=(), total=None, empty="None found."):
-    """``numeric`` holds the indexes of right-aligned columns."""
-    if not rows:
-        return '<p class="muted">%s</p>' % esc(empty)
-
-    def cells(values, tag):
-        return "".join(
-            "<%s%s>%s</%s>" % (tag, ' class="num"' if i in numeric else "", esc(v), tag)
-            for i, v in enumerate(values)
-        )
-
-    body = "".join("<tr>%s</tr>" % cells(row, "td") for row in rows)
-    if total is not None:
-        body += '<tr class="total">%s</tr>' % cells(total, "td")
-    return (
-        '<div class="scroll"><table><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>'
-        % (
-            cells(headers, "th"),
-            body,
-        )
-    )
-
-
-def section(anchor, title, parts):
-    return '<section id="%s"><h2>%s</h2>%s</section>' % (anchor, esc(title), "".join(parts))
-
-
-def paragraph(text, css_class=""):
-    attribute = ' class="%s"' % css_class if css_class else ""
-    return "<p%s>%s</p>" % (attribute, esc(text))
-
-
-def module_cell(module, title):
-    cell = code(module)
-    if title and title != module:
-        cell = Raw('%s<br><span class="muted small">%s</span>' % (cell, esc(title)))
-    return cell
 
 
 def alternatives_cell(mapping, note=""):
@@ -153,13 +91,13 @@ def alternatives_cell(mapping, note=""):
 
 def coverage_cell(mapping):
     if mapping is None:
-        return Raw("—")
+        return badge("not mapped")
     return badge(mapping["coverage"], _COVERAGE.get(mapping["coverage"], "neutral"))
 
 
 def migration_cell(mapping):
     if mapping is None:
-        return Raw("—")
+        return badge("not mapped")
     value = mapping["data_migration"]
     return badge(value, _MIGRATION.get(value, "neutral"))
 
@@ -167,85 +105,315 @@ def migration_cell(mapping):
 def gaps_cell(mapping):
     if mapping is None:
         return Raw("—")
-    parts = [esc(mapping["gaps"])]
-    if not mapping["reviewed"]:
-        parts.append(badge("draft mapping, not reviewed", "warn"))
-    return join(parts, "<br>")
+    return esc(mapping["gaps"] or "—")
 
 
-def data_cell(data):
-    parts = []
+def _application_rank(application):
+    """Applications with data first, biggest first; then the unchecked, then the rest."""
+    data = application["data"]
+    if application["has_data"]:
+        rank = 0
+    elif data["unverified"]:
+        rank = 1
+    else:
+        rank = 2
+    volume = data["user_records"] + data["attachments"] + data["messages"]
+    return (rank, -volume, application["title"] or application["module"])
+
+
+def _status_badge(application):
+    if application["has_data"]:
+        return badge("has data", "warn")
+    if application["data"]["unverified"]:
+        return badge("not verified", "bad")
+    if application["has_stored_data"]:
+        return badge("only default data")
+    return badge("no data found")
+
+
+def data_lines(data):
+    """What an application holds, one short line each. User records first, then the total."""
+    lines = []
     if data["models_with_data"]:
-        text = "%s user record(s) in %d model(s)" % (
-            number(data["user_records"]),
-            data["models_with_data"],
+        line = "%s in %s" % (
+            count_noun_text(data["user_records"], "user record", data),
+            count_noun(data["models_with_data"], "model"),
         )
-        if data["user_records_estimated"]:
-            text += " (estimated)"
         if data["user_records_unknown"]:
-            text += " (some counts unknown)"
+            line += " (some counts unknown)"
         if data["records"] != data["user_records"]:
-            text += "; %s in total" % number(data["records"])
-        parts.append(text)
+            line += "; %s in all" % number(data["records"])
+        lines.append(line)
     elif data["models_with_stored_data"]:
-        parts.append("no user records; %s record(s) installed by modules" % number(data["records"]))
+        lines.append(
+            "no user records; %s installed by modules" % count_noun(data["records"], "record")
+        )
     if data["attachments"]:
-        parts.append("%s attachment(s)" % number(data["attachments"]))
+        lines.append(count_noun(data["attachments"], "attachment"))
     if data["messages"]:
-        parts.append("%s message(s)" % number(data["messages"]))
+        lines.append(count_noun(data["messages"], "message"))
     if data["removed_fields_with_data"]:
-        parts.append("%d removed field(s) with values set" % data["removed_fields_with_data"])
+        lines.append(
+            "%s with values set" % count_noun(data["removed_fields_with_data"], "removed field")
+        )
     default_only = data["removed_fields_with_stored_data"] - data["removed_fields_with_data"]
     if default_only > 0:
-        parts.append("%d removed field(s) hold only default values" % default_only)
-    return bullet_list(parts)
+        lines.append("%s holding only default values" % count_noun(default_only, "removed field"))
+    return lines
 
 
-# -- sections --------------------------------------------------------------------
+def count_noun_text(value, noun, data):
+    """ "455 user records", with "≈" or "+" when the figure is an estimate or incomplete."""
+    text = count_text(value, data["user_records_estimated"], data["user_records_unknown"])
+    return "%s %s" % (text, noun if value == 1 else noun + "s")
 
 
-def _summary(document):
-    summary, overview = document["summary"], document["overview"]
-    records = number(summary["records_in_removed_models"])
-    if summary["records_include_estimates"]:
-        records = "≈ " + records
-    if summary["records_incomplete"]:
-        records += " +"
-    user_records = number(summary["user_records_in_removed_models"])
-    if summary["user_records_include_estimates"]:
-        user_records = "≈ " + user_records
-    if summary["user_records_incomplete"]:
-        user_records += " +"
+def data_cell(application):
+    lines = data_lines(application["data"])
+    parts = [_status_badge(application)]
+    if lines:
+        parts.append(bullet_list(lines))
+    return join(parts, "")
+
+
+def _app_ref(titles, module):
+    """A module shown by its function name, with the technical name small beside it."""
+    title = titles.get(module)
+    if title and title != module:
+        return Raw('<span class="name">%s</span> %s' % (esc(title), code(module)))
+    return code(module)
+
+
+def _titles(document):
+    titles = {}
+    for key in ("enterprise_applications", "enterprise_technical_modules", "dependent_modules"):
+        for module in document[key]:
+            titles[module["module"]] = module["title"]
+    return titles
+
+
+# -- header and At a glance -------------------------------------------------------
+
+
+def _header(document, branding_mode, branding):
+    overview = document["overview"]
+    brand = (branding or {}).get("brand") or ""
+    series = overview["series"]
+    parts = ['<header class="report-head">']
+    if branding_mode == "full" and brand:
+        parts.append('<p class="brand">%s</p>' % esc(brand))
+    parts.append("<h1>%s</h1>" % esc(document["title"]))
+    parts.append(paragraph("Generated %s" % readable_time(document["generated_at"]), "meta"))
+    if branding_mode == "minimal" and brand:
+        parts.append(paragraph("Author: %s" % brand, "meta small"))
+    parts.append(
+        '<p class="chips"><span class="chip">%s</span><span class="chip edition-%s">%s</span></p>'
+        % (
+            esc("Odoo %s" % series if series else "Version not recognised"),
+            esc(overview["edition"]),
+            esc(_EDITIONS.get(overview["edition"], overview["edition"])),
+        )
+    )
+    return Raw("".join(str(p) for p in parts))
+
+
+def _card(label, value, sub):
+    return (
+        '<div class="card"><div class="label">%s</div><div class="value">%s</div>'
+        '<div class="sub">%s</div></div>' % (esc(label), esc(value), esc(sub))
+    )
+
+
+def _estimated(value, estimates, incomplete):
+    text = number(value)
+    if estimates:
+        text = "≈ " + text
+    if incomplete:
+        text += " +"
+    return text
+
+
+def _cards(document):
+    overview, summary = document["overview"], document["summary"]
+    if overview["edition"] == "community":
+        by_category = overview["modules_by_category"]
+        other = by_category.get("third_party_proprietary", 0) + by_category.get(
+            "custom_or_other", 0
+        )
+        risky = summary["studio_high_risk_items"]
+        cards = [
+            _card("Enterprise modules", number(summary["enterprise_modules"]), "none to remove"),
+            _card(
+                "Installed modules",
+                number(overview["installed_modules"]),
+                "%s Odoo Community · %s OCA · %s other"
+                % (
+                    number(by_category.get("odoo_community", 0)),
+                    number(by_category.get("oca", 0)),
+                    number(other),
+                ),
+            ),
+            _card(
+                "Studio and manual customizations",
+                number(summary["studio_items"]),
+                "%s flagged high risk" % (number(risky) if risky else "none"),
+            ),
+            _card("Indicative effort", "Not applicable", "no Enterprise module installed"),
+        ]
+        return Raw('<div class="cards">%s</div>' % "".join(cards))
+
     with_data = str(summary["enterprise_applications_with_data"])
     if summary["enterprise_applications_unverified"]:
-        with_data += " +"
+        with_data += "+"
+    applications = Raw(
+        '%s<span class="of"> of %s</span>'
+        % (esc(with_data), number(summary["enterprise_applications"]))
+    )
+    in_all = _estimated(
+        summary["records_in_removed_models"],
+        summary["records_include_estimates"],
+        summary["records_incomplete"],
+    )
+    records = _estimated(
+        summary["user_records_in_removed_models"],
+        summary["user_records_include_estimates"],
+        summary["user_records_incomplete"],
+    )
+    items, risky = summary["studio_items"], summary["studio_high_risk_items"]
     if summary["effort_low_h"] is None:
-        effort_range = "Not applicable"
+        effort = "Not applicable"
     else:
-        effort_range = "%s–%s h" % (
-            hours(summary["effort_low_h"]),
-            hours(summary["effort_high_h"]),
-        )
+        effort = hours_range(summary["effort_low_h"], summary["effort_high_h"])
     cards = [
-        (overview["series"] or "unknown", "Version"),
-        (_EDITIONS.get(overview["edition"], overview["edition"]), "Edition"),
-        (summary["enterprise_applications"], "Enterprise applications"),
-        (with_data, "EE applications with data"),
-        (summary["enterprise_modules"], "Enterprise modules"),
-        (summary["dependent_modules"], "Modules depending on Enterprise"),
-        (records, "Records in models that would be removed"),
-        (user_records, "…of which not installed by modules"),
-        (summary["studio_items"], "Studio and manual customizations"),
-        (effort_range, "Indicative effort"),
+        _card("Applications with data", applications, "Enterprise applications to move"),
+        _card(
+            "Records to migrate",
+            records,
+            "user records (%s counting those installed by modules)" % in_all,
+        ),
+        _card(
+            "High-risk customizations",
+            number(risky),
+            "of %s" % count_noun(items, "Studio or manual customization")
+            if items
+            else "no Studio or manual customization found",
+        ),
+        _card("Indicative effort", effort, "an indication, not a quote"),
+    ]
+    return Raw('<div class="cards">%s</div>' % "".join(cards))
+
+
+def _volume_cell(application, maximum):
+    data = application["data"]
+    if application["has_data"]:
+        records = data["user_records"]
+        extras = [
+            count_noun(data[key], noun)
+            for key, noun in (("attachments", "attachment"), ("messages", "message"))
+            if data[key]
+        ]
+        if not records and data["removed_fields_with_data"]:
+            extras.append(
+                "%s with values set" % count_noun(data["removed_fields_with_data"], "removed field")
+            )
+        bar = head = detail = ""
+        if records:
+            width = max(3, int(round(100.0 * records / maximum))) if maximum else 0
+            bar = '<div class="bar"><span style="width:%d%%"></span></div>' % width
+            head = "<strong>%s</strong>" % esc(count_noun_text(records, "user record", data))
+        if extras:
+            detail = '<div class="%s">%s</div>' % (
+                "muted small" if records else "small",
+                esc(" · ".join(extras)),
+            )
+        return Raw('<div class="volume">%s%s%s</div>' % (bar, head, detail))
+    if data["unverified"]:
+        return badge("not verified", "bad")
+    if application["has_stored_data"]:
+        return Raw('<span class="muted">only default data</span>')
+    return Raw('<span class="muted">no data found</span>')
+
+
+def _strip(document):
+    applications = sorted(document["enterprise_applications"], key=_application_rank)
+    if not applications:
+        return Raw("")
+    shown, rest = applications[:_STRIP_LIMIT], applications[_STRIP_LIMIT:]
+    maximum = max(a["data"]["user_records"] for a in shown)
+    rows = [
+        [
+            name_cell(a["title"], a["module"]),
+            _volume_cell(a, maximum),
+            coverage_cell(a["mapping"]),
+            migration_cell(a["mapping"]),
+        ]
+        for a in shown
     ]
     parts = [
-        '<div class="cards">%s</div>'
-        % "".join(
-            '<div class="card"><div class="value">%s</div><div class="label">%s</div></div>'
-            % (esc(value), esc(label))
-            for value, label in cards
+        table(
+            ["Application", "Data to move", "Coverage", "Data migration"], rows, css_class="strip"
         )
     ]
+    if rest:
+        with_data = sum(1 for a in rest if a["has_data"])
+        line = "And %s more" % count_noun(len(rest), "Enterprise application")
+        if with_data:
+            line = "And %d more, %d of them with data" % (len(rest), with_data)
+        parts.append(
+            paragraph(line + ": the full list is under “Enterprise applications”.", "muted small")
+        )
+    parts.append(_key())
+    return Raw("".join(str(p) for p in parts))
+
+
+def _key():
+    return Raw(
+        '<div class="key">'
+        "<p><strong>Coverage</strong>: how much of the Enterprise application a Community or "
+        "OCA option replaces. %s the options cover its functions; %s part of it is covered, "
+        "see the known gaps; %s no option was identified.</p>"
+        "<p><strong>Data migration</strong>: how much stored data must be moved or rebuilt. "
+        "%s nothing to move; %s little data, or data that maps directly; %s a lot of data, or "
+        "data that must be reshaped and checked.</p></div>"
+        % (
+            badge("full", "good"),
+            badge("partial", "warn"),
+            badge("none", "bad"),
+            badge("none", "good"),
+            badge("light", "warn"),
+            badge("heavy", "bad"),
+        )
+    )
+
+
+def _draft_banner(document):
+    mappings = [
+        item["mapping"]
+        for key in ("enterprise_applications", "enterprise_technical_modules")
+        for item in document[key]
+        if item["mapping"] is not None
+    ]
+    if not any(not mapping["reviewed"] for mapping in mappings):
+        return Raw("")
+    return Raw(
+        '<div class="notice"><p><strong>Draft mapping.</strong> The Community and OCA options, '
+        "the coverage and data-migration ratings and the known gaps in this report come from a "
+        "table that has not been reviewed by hand. Check that a suggested module exists and fits "
+        "your version before relying on it.</p></div>"
+    )
+
+
+def _scan_notes(document):
+    summary = document["summary"]
+    parts = []
+    if document["warnings"]:
+        title = "Notes on this scan"
+        if summary["incomplete"]:
+            title += " — some figures are incomplete"
+        parts.append(
+            '<div class="notice"><strong>%s</strong><ul>%s</ul></div>'
+            % (esc(title), "".join("<li>%s</li>" % esc(w) for w in document["warnings"]))
+        )
     if (
         summary["records_incomplete"]
         or summary["user_records_incomplete"]
@@ -256,47 +424,249 @@ def _summary(document):
                 "“+” means at least this many: some data could not be checked.", "muted small"
             )
         )
-    if document["warnings"]:
-        title = "Notes on this scan"
-        if summary["incomplete"]:
-            title += " — some figures are incomplete"
+    return Raw("".join(str(p) for p in parts))
+
+
+def _glance(document):
+    summary = document["summary"]
+    parts = [verdict_html(document), _scan_notes(document), _cards(document)]
+    if document["overview"]["edition"] == "community":
         parts.append(
-            '<div class="notice"><strong>%s</strong><ul>%s</ul></div>'
-            % (esc(title), "".join("<li>%s</li>" % esc(w) for w in document["warnings"]))
+            Raw(
+                '<p class="empty-note">Nothing to report on Enterprise applications, technical '
+                "and dependent modules, removed models or fields, or effort: no Enterprise module "
+                "is installed.</p>"
+            )
         )
-    reclassified = document["reclassified_modules"]
+    elif summary["enterprise_applications"]:
+        parts += [_strip(document), _draft_banner(document)]
+    return section("summary", "At a glance", parts)
+
+
+# -- charts ------------------------------------------------------------------------
+
+
+def _charts(document):
+    parts = [
+        records_chart(document["enterprise_applications"]),
+        origin_chart(document["overview"]),
+    ]
+    parts = [p for p in parts if p]
+    if not parts:
+        return None
+    return section("charts", "Charts", parts)
+
+
+# -- main findings -----------------------------------------------------------------
+
+
+def _applications(document):
+    applications = sorted(document["enterprise_applications"], key=_application_rank)
+    if not applications:
+        return None
+    rows = [
+        [
+            name_cell(a["title"], a["module"]),
+            data_cell(a),
+            alternatives_cell(a["mapping"], a["mapping_note"]),
+            coverage_cell(a["mapping"]),
+            migration_cell(a["mapping"]),
+            gaps_cell(a["mapping"]),
+        ]
+        for a in applications
+    ]
+    parts = [
+        paragraph(
+            "These are the Enterprise applications installed in this database, with what each "
+            "holds and the Community or OCA options that could replace it. Technical and bridge "
+            "modules are not counted here; they are listed in the appendix."
+        ),
+        paragraph(
+            "Records are counted two ways. User records are those that no module installed: "
+            "your data, and the figure used on the first page and in the estimate. All records "
+            "also include what modules install by default, such as stages or teams."
+        ),
+        table(
+            [
+                "Application",
+                "Data",
+                "Community / OCA options",
+                "Coverage",
+                "Data migration",
+                "Known gaps",
+            ],
+            rows,
+        ),
+    ]
+    return section("applications", "Enterprise applications and Community options", parts)
+
+
+def _risk_cell(item):
+    return esc(item["risk_reason"] or "—")
+
+
+def _risks(document):
+    titles = _titles(document)
+    dependents = document["dependent_modules"]
+    studio = document["studio"]
+    risky = [("Field", f) for f in studio["fields"] if f["high_risk"]]
+    risky += [("View", v) for v in studio["views"] if v["high_risk"]]
+    if not dependents and not risky:
+        return None
+    parts = [
+        paragraph(
+            "These are the parts of the database that stop working, or need rework, once the "
+            "Enterprise modules are removed."
+        )
+    ]
+    if dependents:
+        parts.append(Raw("<h3>Modules that depend on Enterprise</h3>"))
+        parts.append(
+            paragraph(
+                "Not Enterprise themselves, but they cannot stay installed unchanged. A direct "
+                "dependency names an Enterprise module in the manifest; an indirect one reaches it "
+                "through another module.",
+                "muted",
+            )
+        )
+        parts.append(
+            table(
+                ["Module", "Origin", "Dependency", "Path to Enterprise"],
+                [
+                    [
+                        name_cell(d["title"], d["module"]),
+                        _CATEGORIES.get(d["category"], d["category"]),
+                        "direct" if d["direct"] else "indirect",
+                        join([_app_ref(titles, m) for m in d["chain"]], " → "),
+                    ]
+                    for d in dependents
+                ],
+            )
+        )
+    if risky:
+        parts.append(Raw("<h3>High-risk Studio and manual customizations</h3>"))
+        rows = []
+        for kind, item in sorted(risky, key=lambda r: (r[0], r[1]["model"])):
+            name = item["field"] if kind == "Field" else item["view"]
+            rows.append(
+                [
+                    kind,
+                    code(name) if kind == "Field" else esc(name),
+                    code(item["model"]),
+                    _risk_cell(item),
+                ]
+            )
+        parts.append(table(["Kind", "Item", "Model", "Why it is at risk"], rows))
+        parts.append(
+            paragraph("Every Studio and manual item is listed in the appendix.", "muted small")
+        )
+    return section("risks", "Customizations at risk", parts)
+
+
+def _effort_item(line, titles):
+    item = line["item"]
+    for prefix in ("Application: ", "Module depending on Enterprise: "):
+        if item.startswith(prefix):
+            module = item[len(prefix) :]
+            if module in titles:
+                return join([prefix[:-1], _app_ref(titles, module)])
+    return item
+
+
+def _effort(document):
+    estimate = document["effort"]
+    if not estimate["applicable"]:
+        return None
+    titles = _titles(document)
+    rows = [
+        [
+            _effort_item(line, titles),
+            line["basis"],
+            hours(line["low_h"]),
+            hours(line["high_h"]),
+        ]
+        for line in estimate["lines"]
+    ]
+    parts = [
+        paragraph(estimate["disclaimer"], "disclaimer"),
+        effort_chart(estimate),
+        table(
+            ["Line", "Basis", "Low (h)", "High (h)"],
+            rows,
+            (2, 3),
+            total=["Total", "", hours(estimate["total_low_h"]), hours(estimate["total_high_h"])],
+        ),
+        paragraph(
+            "Hours are rounded to whole hours here; the JSON file keeps the exact figures. "
+            "Rounded lines may not add up to the rounded total.",
+            "muted small",
+        ),
+    ]
+    return section("effort", "Effort estimate", parts)
+
+
+# -- appendix ----------------------------------------------------------------------
+
+
+def _scan_details(document):
+    overview, summary = document["overview"], document["summary"]
     official = document["ce_module_list"]
+    reclassified = document["reclassified_modules"]
     licensed = "yes" if overview["enterprise_license_installed"] else "no"
     if reclassified and not summary["enterprise_modules"]:
         licensed = "yes, only in modules treated as Community (listed below)"
-    rows = [
-        ["Base module version", code(overview["base_version"])],
-        ["Enterprise-licensed (OEEL-1) modules installed", licensed],
-        ["web_enterprise installed", "yes" if overview["web_enterprise_installed"] else "no"],
-        ["Installed modules", number(overview["installed_modules"])],
-    ]
+    with_data = str(summary["enterprise_applications_with_data"])
+    if summary["enterprise_applications_unverified"]:
+        with_data += " +"
     if official["available"]:
         source = "%s, %s modules" % (official["series"], number(official["listed_modules"]))
         if official["commit"]:
             source += ", commit %s" % official["commit"][:10]
         if official["fetched"]:
             source += ", taken on %s" % official["fetched"]
-        rows.append(["List of official Community modules", source])
     else:
-        rows.append(["List of official Community modules", "none for this version"])
+        source = "none for this version"
+    rows = [
+        ["Version", overview["series"] or "not recognised"],
+        ["Base module version", code(overview["base_version"])],
+        ["Edition", _EDITIONS.get(overview["edition"], overview["edition"])],
+        ["Enterprise-licensed (OEEL-1) modules installed", licensed],
+        ["web_enterprise installed", "yes" if overview["web_enterprise_installed"] else "no"],
+        ["Installed modules", number(overview["installed_modules"])],
+        ["List of official Community modules", source],
+    ]
     for category, label in _CATEGORIES.items():
         rows.append(["— " + label, number(overview["modules_by_category"].get(category, 0))])
     rows += [
+        ["Enterprise applications", number(summary["enterprise_applications"])],
+        ["Enterprise applications with data (user records or values set)", with_data],
+        [
+            "Enterprise applications with any stored data (any record, any value that is not NULL)",
+            number(summary["enterprise_applications_with_stored_data"]),
+        ],
+        ["Enterprise modules", number(summary["enterprise_modules"])],
         [
             "Enterprise modules that are not applications",
             number(summary["enterprise_technical_modules"]),
         ],
-        [
-            "Enterprise applications with any stored data (first count: any record, any value "
-            "that is not NULL)",
-            number(summary["enterprise_applications_with_stored_data"]),
-        ],
+        ["Modules depending on Enterprise", number(summary["dependent_modules"])],
         ["Models that would be removed (with a table)", number(summary["removed_models"])],
+        [
+            "Records in those models: user records",
+            _estimated(
+                summary["user_records_in_removed_models"],
+                summary["user_records_include_estimates"],
+                summary["user_records_incomplete"],
+            ),
+        ],
+        [
+            "Records in those models: all records, including those installed by modules",
+            _estimated(
+                summary["records_in_removed_models"],
+                summary["records_include_estimates"],
+                summary["records_incomplete"],
+            ),
+        ],
         [
             "Fields removed from remaining models (all / with values set / not NULL)",
             "%d / %d / %d"
@@ -306,9 +676,10 @@ def _summary(document):
                 summary["removed_fields_with_stored_data"],
             ),
         ],
+        ["Studio and manual customizations", number(summary["studio_items"])],
         ["Customizations flagged high risk", number(summary["studio_high_risk_items"])],
     ]
-    parts.append(table(["Detail", "Value"], rows))
+    parts = [table(["Detail", "Value"], rows)]
     if official["recognised_by_name"]:
         parts.append(
             paragraph(
@@ -318,97 +689,28 @@ def _summary(document):
                 "muted small",
             )
         )
-    if reclassified:
-        parts += _reclassified(reclassified)
-    return section("summary", "Summary", parts)
-
-
-def _reclassified(modules):
-    return [
-        "<h3>%s</h3>" % esc("OEEL-1 modules treated as Community"),
-        paragraph(
-            "These modules declare licence OEEL-1. Their name and version are on the list of "
-            "Community modules that do so, and Odoo S.A. is their author, so they are not "
-            "counted as Enterprise and add no effort. This is how the report classifies them, "
-            "not a statement about licence terms. The reason and evidence are given so that "
-            "you can check them."
-        ),
-        table(
-            ["Module", "Reason", "Evidence", "Checked"],
-            [
-                [module_cell(m["module"], m["title"]), m["reason"], m["evidence"], m["checked"]]
-                for m in modules
-            ],
-            (3,),  # keeps the date on one line
-        ),
-    ]
-
-
-def _status_cell(application):
-    if application["has_data"]:
-        return badge("has data", "warn")
-    if application["data"]["unverified"]:
-        return badge("not verified", "bad")
-    if application["has_stored_data"]:
-        return badge("only default data")
-    return badge("no data found")
-
-
-def _applications(document):
-    applications = sorted(
-        document["enterprise_applications"], key=lambda a: (not a["has_data"], a["module"])
-    )
-    rows = []
-    for application in applications:
-        mapping = application["mapping"]
-        rows.append(
-            [
-                module_cell(application["module"], application["title"]),
-                _status_cell(application),
-                data_cell(application["data"]),
-                alternatives_cell(mapping, application["mapping_note"]),
-                coverage_cell(mapping),
-                migration_cell(mapping),
-                gaps_cell(mapping),
-            ]
-        )
-    parts = [
-        paragraph(
-            "“EE applications with data” counts the applications below that hold data in a "
-            "model or field that would be removed. Technical and bridge modules are not counted."
-        ),
-        table(
-            [
-                "Application",
-                "Status",
-                "Data",
-                "Community / OCA options",
-                "Coverage",
-                "Data migration",
-                "Known gaps",
-            ],
-            rows,
-            empty="No Enterprise application is installed.",
-        ),
-    ]
-    return section("applications", "Enterprise applications & community alternatives", parts)
+    return parts
 
 
 def _technical(document):
+    modules = document["enterprise_technical_modules"]
+    if not modules:
+        return None
+    titles = _titles(document)
     rows = []
-    for module in document["enterprise_technical_modules"]:
-        mapping = module["mapping"]
-        related = [code(a) for a in module["related_applications"]]
+    for module in modules:
+        related = [_app_ref(titles, a) for a in module["related_applications"]]
+        data = module["data"]
         rows.append(
             [
-                module_cell(module["module"], module["title"]),
-                join(related, ", ") if related else Raw("none"),
-                data_cell(module["data"]),
-                alternatives_cell(mapping),
-                gaps_cell(mapping),
+                name_cell(module["title"], module["module"]),
+                join(related, "<br>") if related else Raw("none"),
+                bullet_list(data_lines(data), "none"),
+                alternatives_cell(module["mapping"]),
+                gaps_cell(module["mapping"]),
             ]
         )
-    parts = [
+    return [
         paragraph(
             "Technical and bridge modules. The first related application is the one their "
             "data is counted under."
@@ -424,33 +726,12 @@ def _technical(document):
             rows,
         ),
     ]
-    return section("technical", "Enterprise technical modules", parts)
-
-
-def _dependents(document):
-    rows = [
-        [
-            module_cell(d["module"], d["title"]),
-            _CATEGORIES.get(d["category"], d["category"]),
-            "direct" if d["direct"] else "indirect",
-            join([code(m) for m in d["chain"]], " → "),
-        ]
-        for d in document["dependent_modules"]
-    ]
-    parts = [
-        paragraph(
-            "Modules that are not Enterprise but depend on it. They cannot stay installed "
-            "unchanged once Enterprise modules are removed."
-        ),
-        table(["Module", "Origin", "Dependency", "Example chain"], rows),
-    ]
-    return section("dependents", "Modules depending on Enterprise", parts)
 
 
 def _model_rows(models):
     return [
         [
-            module_cell(m["model"], m["label"]),
+            name_cell(m["label"], m["model"]),
             code(m["defined_by"]),
             join([code(d) for d in m["declared_by"]], ", "),
             count_cell(m["user_rows"]),
@@ -464,6 +745,10 @@ def _model_rows(models):
 
 
 def _removed_models(document):
+    models = document["removed_models"]
+    without = document["models_without_table"]
+    if not models and not without:
+        return None
     headers = [
         "Model",
         "Defined by",
@@ -475,7 +760,6 @@ def _removed_models(document):
         "Chatter messages",
     ]
     numeric = (3, 4, 5, 6, 7)
-    models = document["removed_models"]
     only = [m for m in models if m["enterprise_only"]]
     shared = [m for m in models if not m["enterprise_only"]]
     parts = [
@@ -483,15 +767,18 @@ def _removed_models(document):
             "Models that exist only because of Enterprise modules and modules depending on them. "
             "User records are those that no module installed; all records also include "
             "defaults such as stages or teams."
-        ),
-        "<h3>%s</h3>" % esc("Declared by Enterprise modules only"),
-        table(headers, _model_rows(only), numeric),
-        "<h3>%s</h3>" % esc("Also declared by non-Enterprise modules that depend on Enterprise"),
-        table(headers, _model_rows(shared), numeric),
+        )
     ]
-    without = document["models_without_table"]
+    if only:
+        parts.append(Raw("<h4>Declared by Enterprise modules only</h4>"))
+        parts.append(table(headers, _model_rows(only), numeric))
+    if shared:
+        parts.append(
+            Raw("<h4>Also declared by non-Enterprise modules that depend on Enterprise</h4>")
+        )
+        parts.append(table(headers, _model_rows(shared), numeric))
     if without:
-        parts.append("<h3>%s</h3>" % esc("Removed models without a table (records not counted)"))
+        parts.append(Raw("<h4>Removed models without a table (records not counted)</h4>"))
         parts.append(
             paragraph(
                 "Abstract models and SQL views store nothing. A model with a custom table name "
@@ -499,28 +786,29 @@ def _removed_models(document):
                 "muted small",
             )
         )
-        rows = [
-            [
-                code(m["model"]),
-                code(m["defined_by"]),
-                _TABLE_STATUS.get(m["table_status"], m["table_status"]),
-                count_cell(m["attachments"]),
-                count_cell(m["messages"]),
-            ]
-            for m in without
-        ]
         parts.append(
             table(
                 ["Model", "Defined by", "Reason", "Attachments", "Chatter messages"],
-                rows,
+                [
+                    [
+                        code(m["model"]),
+                        code(m["defined_by"]),
+                        _TABLE_STATUS.get(m["table_status"], m["table_status"]),
+                        count_cell(m["attachments"]),
+                        count_cell(m["messages"]),
+                    ]
+                    for m in without
+                ],
                 (3, 4),
             )
         )
-    return section("removed-models", "Data in models removed with Enterprise", parts)
+    return parts
 
 
 def _removed_fields(document):
     fields = document["removed_fields"]
+    if not fields:
+        return None
     shown = [
         f for f in fields if f["has_data"] or f["has_stored_data"] or f["values"]["value"] is None
     ]
@@ -569,26 +857,23 @@ def _removed_fields(document):
             ["Model", "Field", "Type", "Declared by", "Stored in", "Values", "Set", "Note"],
             rows,
             (5, 6),
-            empty="No removed field holds data.",
         ),
     ]
     if empty:
         names = join([code("%s.%s" % (f["model"], f["field"])) for f in empty], ", ")
         parts.append(
-            '<p class="small"><strong>%s</strong> %s</p>'
-            % (esc("%d removed field(s) with no value:" % len(empty)), names)
+            Raw(
+                '<p class="small"><strong>%s</strong> %s</p>'
+                % (esc("%s with no value:" % count_noun(len(empty), "removed field")), names)
+            )
         )
-    return section("removed-fields", "Fields removed with Enterprise", parts)
-
-
-def _risk_cell(item):
-    if not item["high_risk"]:
-        return Raw("—")
-    return join([badge("high risk", "bad"), esc(item["risk_reason"])])
+    return parts
 
 
 def _studio(document):
     studio = document["studio"]
+    if not studio["total_items"]:
+        return None
     labels = [
         ("model", "Models"),
         ("field", "Fields"),
@@ -609,30 +894,36 @@ def _studio(document):
         ),
     ]
     if studio["models"]:
-        parts.append("<h3>Custom models</h3>")
+        parts.append(Raw("<h4>Custom models</h4>"))
         parts.append(
             table(
                 ["Model", "Origin"],
-                [[module_cell(m["model"], m["label"]), m["origin"]] for m in studio["models"]],
+                [[name_cell(m["label"], m["model"]), m["origin"]] for m in studio["models"]],
             )
         )
     if studio["fields"]:
         fields = sorted(
             studio["fields"], key=lambda f: (not f["high_risk"], f["model"], f["field"])
         )
-        parts.append("<h3>Custom fields</h3>")
+        parts.append(Raw("<h4>Custom fields</h4>"))
         parts.append(
             table(
                 ["Model", "Field", "Type", "Origin", "Risk"],
                 [
-                    [code(f["model"]), code(f["field"]), f["type"], f["origin"], _risk_cell(f)]
+                    [
+                        code(f["model"]),
+                        code(f["field"]),
+                        f["type"],
+                        f["origin"],
+                        _risk_badge(f),
+                    ]
                     for f in fields
                 ],
             )
         )
     if studio["views"]:
         views = sorted(studio["views"], key=lambda v: (not v["high_risk"], v["model"], v["view"]))
-        parts.append("<h3>Studio views</h3>")
+        parts.append(Raw("<h4>Studio views</h4>"))
         parts.append(
             table(
                 ["View", "Model", "Type", "Inherits", "Risk"],
@@ -642,14 +933,14 @@ def _studio(document):
                         code(v["model"]),
                         v["view_type"],
                         code(v["inherits"]) if v["inherits"] else Raw("—"),
-                        _risk_cell(v),
+                        _risk_badge(v),
                     ]
                     for v in views
                 ],
             )
         )
     if studio["other_records"]:
-        parts.append("<h3>Other Studio records (counted only)</h3>")
+        parts.append(Raw("<h4>Other Studio records (counted only)</h4>"))
         parts.append(
             table(
                 ["Record type", "Items"],
@@ -660,31 +951,36 @@ def _studio(document):
                 (1,),
             )
         )
-    return section("studio", "Studio customizations", parts)
+    return parts
 
 
-def _effort(document):
-    estimate = document["effort"]
-    if not estimate["applicable"]:
-        return section("effort", "Effort estimate", [paragraph(estimate["note"])])
-    parts = [
-        paragraph(estimate["disclaimer"], "disclaimer"),
+def _risk_badge(item):
+    if not item["high_risk"]:
+        return Raw("—")
+    return join([badge("high risk", "bad"), esc(item["risk_reason"])])
+
+
+def _reclassified(document):
+    modules = document["reclassified_modules"]
+    if not modules:
+        return None
+    return [
+        paragraph(
+            "These modules declare licence OEEL-1. Their name and version are on the list of "
+            "Community modules that do so, and Odoo S.A. is their author, so they are not "
+            "counted as Enterprise and add no effort. This is how the report classifies them, "
+            "not a statement about licence terms. The reason and evidence are given so that "
+            "you can check them."
+        ),
         table(
-            ["Line", "Basis", "Low (h)", "High (h)"],
+            ["Module", "Reason", "Evidence", "Checked"],
             [
-                [line["item"], line["basis"], hours(line["low_h"]), hours(line["high_h"])]
-                for line in estimate["lines"]
+                [name_cell(m["title"], m["module"]), m["reason"], m["evidence"], m["checked"]]
+                for m in modules
             ],
-            (2, 3),
-            total=[
-                "Total",
-                "",
-                hours(estimate["total_low_h"]),
-                hours(estimate["total_high_h"]),
-            ],
+            (3,),  # keeps the date on one line
         ),
     ]
-    return section("effort", "Effort estimate", parts)
 
 
 def _method(document):
@@ -694,10 +990,11 @@ def _method(document):
         "record content, file names or message text, and it only runs SELECT statements.",
         "Enterprise modules are installed modules licensed OEEL-1. The exception is a listed "
         "Community module that declares this licence: its name and version must be on the "
-        "list and Odoo S.A. must be its author. Such modules are named in the summary.",
-        "A module of the official Community source, named in the list shown in the summary, is "
-        "Odoo Community whatever its manifest says about the author; the author test (Odoo S.A.) "
-        "only applies to the others. Without a list for the version, only the author is used.",
+        "list and Odoo S.A. must be its author. Such modules are named in this appendix.",
+        "A module of the official Community source, named in the list given in the scan "
+        "details, is Odoo Community whatever its manifest says about the author; the author "
+        "test (Odoo S.A.) only applies to the others. Without a list for the version, only the "
+        "author is used.",
         "A model or field is removed when every module declaring it is an Enterprise module or "
         "depends on one.",
         "A technical Enterprise module is linked to the applications it depends on. Its data is "
@@ -732,32 +1029,128 @@ def _method(document):
         "checked. Another such module would be counted as Enterprise.",
         "Attachment sizes come from the database. Files in the filestore are not checked.",
         "Tested on versions 16.0 and 17.0.",
-        "Alternatives marked “draft mapping” have not been manually reviewed. Check that a "
+        "Options marked as a draft mapping have not been manually reviewed. Check that a "
         "suggested module exists and fits your version before relying on it.",
         "This report is not legal advice and does not assess contract or licence terms.",
     ]
-    return section(
-        "method",
-        "Method, assumptions & limitations",
-        [
-            "<ul>%s</ul>" % "".join("<li>%s</li>" % esc(item) for item in method),
-            "<h3>Limitations</h3>",
-            "<ul>%s</ul>" % "".join("<li>%s</li>" % esc(item) for item in limitations),
-        ],
-    )
+    return [
+        Raw("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(item) for item in method)),
+        Raw("<h4>Limitations</h4>"),
+        Raw("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(item) for item in limitations)),
+    ]
+
+
+_GLOSSARY = (
+    (
+        "Enterprise and Community",
+        "Odoo is published in two editions. Community is the open-source one. Enterprise adds "
+        "applications and modules under Odoo's own licence, OEEL-1.",
+    ),
+    (
+        "OEEL-1",
+        "The licence that Enterprise modules declare in their manifest. The report treats an "
+        "installed module that declares it as Enterprise, apart from the listed exceptions. It "
+        "says nothing about what the licence allows.",
+    ),
+    (
+        "OCA",
+        "The Odoo Community Association. It maintains open-source modules for Community, many of "
+        "which cover functions that Enterprise offers.",
+    ),
+    (
+        "Studio",
+        "Enterprise's customization tool (the web_studio module). Its fields, views, actions and "
+        "menus are stored in the database. Models and fields made by hand are counted with them.",
+    ),
+    (
+        "Enterprise application",
+        "An installed Enterprise module that Odoo flags as an application: one that appears as a "
+        "main menu entry. Technical and bridge modules are not applications.",
+    ),
+    (
+        "Application with data",
+        "An Enterprise application with at least one user record, attachment or message in a "
+        "model that would be removed, or a value that is set in a field that would be removed. "
+        "Records that modules install by default do not count.",
+    ),
+    (
+        "User records and all records",
+        "User records are those that no module installed: the data people entered or imported. "
+        "All records also include what modules install by default, such as stages or teams.",
+    ),
+    (
+        "Coverage",
+        "How much of an Enterprise application a Community or OCA option replaces: full, "
+        "partial or none.",
+    ),
+    (
+        "Data migration",
+        "How much stored data has to be moved or rebuilt: none, light or heavy.",
+    ),
+    (
+        "Indicative effort",
+        "A range of hours built from fixed weights and the figures above. It shows where the "
+        "work is, not what it costs.",
+    ),
+)
+
+
+def _glossary():
+    return [
+        Raw(
+            '<dl class="glossary">%s</dl>'
+            % "".join("<dt>%s</dt><dd>%s</dd>" % (esc(term), esc(text)) for term, text in _GLOSSARY)
+        )
+    ]
+
+
+def _appendix(document):
+    blocks = [
+        ("scan-details", "Scan details", _scan_details(document)),
+        ("technical", "Enterprise technical modules", _technical(document)),
+        ("removed-models", "Data in models removed with Enterprise", _removed_models(document)),
+        ("removed-fields", "Fields removed with Enterprise", _removed_fields(document)),
+        ("studio", "Studio and manual customizations", _studio(document)),
+        ("oeel", "OEEL-1 modules treated as Community", _reclassified(document)),
+        ("method", "Method, assumptions and limitations", _method(document)),
+        ("glossary", "Glossary", _glossary()),
+    ]
+    blocks = [block for block in blocks if block[2]]
+    index = "".join('<li><a href="#%s">%s</a></li>' % (a, esc(t)) for a, t, _body in blocks)
+    parts = [
+        paragraph(
+            "Reference material behind the figures above, for a manual review. Nothing here "
+            "contains record content: only names of modules, models and fields, and counts."
+        ),
+        Raw('<ol class="appendix-index">%s</ol>' % index),
+    ]
+    parts += [subsection(anchor, title, body) for anchor, title, body in blocks]
+    return section("appendix", "Technical appendix", parts)
+
+
+# -- next steps (branding "full") ---------------------------------------------------
 
 
 def _next_steps(branding, has_estimate):
+    # TODO(2.1): placeholder wording. Replace it with the text approved for the landing
+    # page (package 2.1). Keep it neutral: no price, no offer, no promotion.
+    steps = [
+        "reviews the mapping: each Community or OCA option is checked against your version "
+        "and the way you use the application;",
+        "checks the data behind every figure in this report;",
+    ]
+    comparison = (
+        "compares renewing, upgrading and moving to Community, with the cost over three years"
+    )
     if has_estimate:
-        invitation = (
-            "This report is an automated first pass. A manual audit reviews the mapping, "
-            "checks the data behind each figure and turns the estimate into a fixed price."
-        )
+        steps.append(comparison + ";")
+        steps.append("turns the indicative effort into a fixed price.")
     else:
-        invitation = (
-            "This report is an automated first pass. A manual review can check the data "
-            "behind each figure."
-        )
+        steps.append(comparison + ".")
+    parts = [
+        paragraph("This report is an automated first pass. A manual audit goes further. It:"),
+        Raw('<ul class="steps">%s</ul>' % "".join("<li>%s</li>" % esc(s) for s in steps)),
+    ]
     contacts = [esc(branding["brand"])]
     website = branding.get("website") or ""
     if website.startswith(("https://", "http://")):
@@ -765,48 +1158,40 @@ def _next_steps(branding, has_estimate):
     email = branding.get("email") or ""
     if email:
         contacts.append(Raw('<a href="mailto:%s">%s</a>' % (esc(email), esc(email))))
-    return section(
-        "next-steps",
-        "Next steps",
-        [paragraph(invitation), "<p>%s</p>" % join(contacts, " · ")],
-    )
+    parts.append(Raw('<p class="contact">%s</p>' % join(contacts, " · ")))
+    return section("next-steps", "Next steps", parts)
+
+
+# -- the page ------------------------------------------------------------------------
 
 
 def render_html(document, branding_mode="full", branding=None):
     """Return the whole report as a string.
 
     ``branding`` is ``{"brand": ..., "website": ..., "email": ...}``. Mode "full"
-    adds a "Next steps" section, "minimal" a single author line, "none" nothing.
+    adds a brand line and a "Next steps" section, "minimal" a single author line,
+    "none" nothing.
     """
     if branding_mode not in BRANDING_MODES:
         raise ValueError("branding_mode must be one of %s" % ", ".join(BRANDING_MODES))
     brand = (branding or {}).get("brand") or ""
 
-    sections = [
-        ("summary", "Summary", _summary(document)),
-        (
-            "applications",
-            "Enterprise applications & community alternatives",
-            _applications(document),
-        ),
-        ("technical", "Enterprise technical modules", _technical(document)),
-        ("dependents", "Modules depending on Enterprise", _dependents(document)),
-        ("removed-models", "Data in models removed with Enterprise", _removed_models(document)),
-        ("removed-fields", "Fields removed with Enterprise", _removed_fields(document)),
-        ("studio", "Studio customizations", _studio(document)),
+    candidates = [
+        ("summary", "At a glance", _glance(document)),
+        ("charts", "Charts", _charts(document)),
+        ("applications", "Enterprise applications and Community options", _applications(document)),
+        ("risks", "Customizations at risk", _risks(document)),
         ("effort", "Effort estimate", _effort(document)),
-        ("method", "Method, assumptions & limitations", _method(document)),
+        ("appendix", "Technical appendix", _appendix(document)),
     ]
     if branding_mode == "full" and brand:
         has_estimate = document["effort"]["applicable"]
-        sections.append(("next-steps", "Next steps", _next_steps(branding, has_estimate)))
+        candidates.append(("next-steps", "Next steps", _next_steps(branding, has_estimate)))
+    sections = [item for item in candidates if item[2]]
 
     toc = "".join(
         '<li><a href="#%s">%s</a></li>' % (anchor, esc(title)) for anchor, title, _body in sections
     )
-    author = ""
-    if branding_mode == "minimal" and brand:
-        author = paragraph("Author: %s" % brand, "meta small")
     footer = "Generated locally by %s %s. No data left this machine." % (
         document["tool_name"],
         document["tool_version"],
@@ -820,13 +1205,9 @@ def render_html(document, branding_mode="full", branding=None):
             "content=\"default-src 'none'; style-src 'unsafe-inline'\">\n",
             "<title>%s</title>\n<style>%s</style>\n</head>\n<body>\n<main>\n"
             % (esc(document["title"]), CSS),
-            "<header><h1>%s</h1>" % esc(document["title"]),
-            paragraph("Generated %s" % document["generated_at"], "meta"),
-            author,
-            "</header>\n",
-            '<nav class="toc" aria-label="Contents"><strong>Contents</strong><ol>%s</ol></nav>\n'
-            % toc,
-            "\n".join(body for _anchor, _title, body in sections),
+            str(_header(document, branding_mode, branding)),
+            '<nav class="toc" aria-label="Contents"><ul>%s</ul></nav>\n</header>\n' % toc,
+            "\n".join(str(body) for _anchor, _title, body in sections),
             "\n<footer>%s</footer>\n</main>\n</body>\n</html>\n" % esc(footer),
         ]
     )

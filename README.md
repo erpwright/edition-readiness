@@ -110,10 +110,10 @@ variables apply.
 
 | Option | Meaning |
 |---|---|
-| `--out FILE.html` | HTML report. Opens offline; prints to PDF in A4 landscape. |
-| `--json FILE.json` | The same data as JSON (`schema_version` `0.1`). At least one of `--out` and `--json` is required. |
+| `--out FILE.html` | HTML report. One file, no script, nothing loaded from outside: opens offline, works on a phone, prints to PDF on A4 portrait with the "At a glance" page first. |
+| `--json FILE.json` | The same data as JSON (`schema_version` `0.2`). At least one of `--out` and `--json` is required. |
 | `--title TEXT` | Report title. |
-| `--branding full\|minimal\|none` | `full` (default) adds a "Next steps" section from `branding.json`; `minimal` keeps one author line; `none` shows no brand. |
+| `--branding full\|minimal\|none` | `full` (default) adds a brand line and a "Next steps" section from `branding.json`; `minimal` keeps one author line; `none` shows no brand. The look is the same in all three. |
 | `--timeout SECONDS` | Statement timeout, 60 by default. A row or value count that exceeds it falls back to the planner estimate and is marked as such. Attachment and message counts that exceed it are reported as unknown. |
 | `--estimate-counts` | Estimate row and field value counts from planner statistics instead of counting. Less accurate. Attachments and messages are still counted, and an empty result is checked against the table. |
 | `--mapping FILE.csv` | Replaces the built-in table of alternatives. Same columns as [ee_ce_map.csv](edition_readiness/data/ee_ce_map.csv). |
@@ -122,6 +122,15 @@ variables apply.
 | `--license-exceptions FILE.csv` | Replaces the list of Community modules that declare licence OEEL-1 (see [Detection rules](#known-limitations)). Same columns as [ce_license_exceptions.csv](edition_readiness/data/ce_license_exceptions.csv). A file with only the header turns the list off. |
 
 Exit status: 0 on success, 1 if the scan failed, 2 for a command-line mistake.
+
+**Reading the report.** The first page, "At a glance", is meant for the person who
+decides: a short conclusion, four figures, and one row per Enterprise application with
+its data volume, how much of it a Community or OCA option covers ("coverage") and how
+much data would have to move ("data migration"). Charts, the applications with their
+options, the customizations at risk and the effort table follow. The technical appendix
+holds everything behind the figures, with a glossary. A database without Enterprise
+modules gets a shorter report: the empty Enterprise sections are left out. The report
+holds names of modules, models and fields, and counts; never record content.
 
 **The effort figures are indicative.** The built-in weights and the mapping table are
 sample values; every built-in mapping row is still a draft (`reviewed=no`). Without any
@@ -226,7 +235,8 @@ pytest -m slow
     next to it ("any stored data", "all records", "values"). An application with only
     module-installed records and default values is shown as "only default data".
 - When something cannot be checked (no read access, timeout), an application without
-  other data is shown as "not verified", and the summary shows the count with a "+".
+  other data is shown as "not verified", and the "At a glance" page shows the count with
+  a "+".
   The count and the effort estimate are then lower bounds.
 - "Has data" can still overstate. A selection or text column filled on every row by a
   default value, or an attachment on a record that a module installed, counts as data.

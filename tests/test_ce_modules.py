@@ -186,7 +186,7 @@ def test_the_report_says_what_was_recognised(version, community_dsns, scan, ce_m
     }
     document = build_document(result, "edition-readiness", "0", "2026-01-01T00:00:00+00:00")
     page = render_html(document, "none", BRANDING)
-    summary = page[page.index('id="summary"') : page.index('id="applications"')]
+    summary = page[page.index('id="scan-details"') : page.index('id="method"')]
     assert "Recognised as Odoo Community by name, although their author is not Odoo S.A.: " in (
         summary
     )
