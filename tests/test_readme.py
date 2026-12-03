@@ -57,13 +57,42 @@ def test_the_documented_role_cannot_write_even_without_the_tool(readme_role):
 def test_readme_covers_what_acceptance_asks_for():
     text = README.read_text(encoding="utf-8")
     for heading in (
+        "## What it reads, and what it never does",
+        "## Requirements",
         "## Install",
         "## Create a read-only database role",
         "## Run a scan",
-        "## Run the tests",
         "## Known limitations",
+        "## Licence",
     ):
         assert heading in text
+    # What a stranger needs to know before they install it.
+    assert "pip install edition-readiness" in text
+    assert "after the first release" in text.lower()
+    assert "https://erpwright.com" in text
+
+
+def test_the_development_notes_are_kept_out_of_the_readme():
+    """The README is also the page on PyPI: no development set-up there."""
+    readme = README.read_text(encoding="utf-8")
+    contributing = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+    assert "## Run the tests" in contributing
+    for heading in ("## Run the tests", "## Layout", "## Try it on the demo database"):
+        assert heading not in readme
+    assert "CONTRIBUTING.md" in readme
+
+
+def test_the_links_of_the_readme_work_on_pypi():
+    """PyPI shows the README outside the repository: a relative link would be broken."""
+    text = README.read_text(encoding="utf-8")
+    for target in re.findall(r"\]\(([^)]+)\)", text):
+        assert target.startswith(("https://", "mailto:")), target
+
+
+def test_security_policy_names_a_private_channel():
+    text = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+    assert "private vulnerability reporting" in text.lower()
+    assert "TODO(1.3b)" in text or "security@erpwright.com" in text
 
 
 def test_readme_documents_every_scan_option():
@@ -75,7 +104,9 @@ def test_readme_documents_every_scan_option():
             assert "`%s" % option in text or " %s " % option in text, option
 
 
-@pytest.mark.parametrize("name", ["README.md", "pyproject.toml", "CHANGELOG.md"])
+@pytest.mark.parametrize(
+    "name", ["README.md", "pyproject.toml", "CHANGELOG.md", "SECURITY.md", "CONTRIBUTING.md"]
+)
 def test_neutral_wording(name):
     text = (ROOT / name).read_text(encoding="utf-8").lower()
     for word in BANNED:
