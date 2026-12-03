@@ -50,6 +50,19 @@ jobs:
           open(data_path('branding.json')).close()
           "
 
+  # What a release would carry, checked on every change. Nothing is uploaded here.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - run: python tools/check_dist.py dist/* --list
+
   # core/ and report/ are embedded in an Odoo module, so they must import on Python 3.8.
   embedded-python-38:
     runs-on: ubuntu-22.04
