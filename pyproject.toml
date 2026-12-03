@@ -2,9 +2,8 @@
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
-# The tool name is provisional. To rename it, change [project].name and
-# [project.scripts] here, and TOOL_NAME in edition_readiness/__init__.py
-# (then rename the edition_readiness package directory if the import name moves).
+# The name of the tool is set in three places: [project].name and [project.scripts]
+# here, and TOOL_NAME in edition_readiness/__init__.py (a test checks that they agree).
 [project]
 name = "edition-readiness"
 dynamic = ["version"]
@@ -12,20 +11,43 @@ description = "Edition and upgrade readiness report for Odoo 16/17 databases (lo
 readme = "README.md"
 license = "LGPL-3.0-or-later"
 license-files = ["LICENSE", "LICENSE.GPL-3"]
-authors = [{ name = "ERPwright" }]
+authors = [{ name = "ERPwright", email = "hello@erpwright.com" }]
 requires-python = ">=3.10"
 dependencies = ["psycopg2-binary>=2.9"]
-keywords = ["odoo", "edition readiness", "upgrade readiness", "audit", "postgresql"]
+keywords = [
+    "odoo",
+    "edition readiness",
+    "upgrade readiness",
+    "audit",
+    "migration",
+    "community",
+    "enterprise",
+    "oca",
+    "postgresql",
+    "read-only",
+]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: System Administrators",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.12",
     "Topic :: Database",
+    "Topic :: System :: Systems Administration",
 ]
 
+[project.urls]
+Homepage = "https://erpwright.com"
+Source = "https://github.com/erpwright/edition-readiness"
+Issues = "https://github.com/erpwright/edition-readiness/issues"
+Changelog = "https://github.com/erpwright/edition-readiness/blob/main/CHANGELOG.md"
+"Security Policy" = "https://github.com/erpwright/edition-readiness/blob/main/SECURITY.md"
+
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "build>=1.2"]
+dev = ["pytest>=8", "ruff>=0.6", "build>=1.2", "twine>=5"]
 
 [project.scripts]
 edition-readiness = "edition_readiness.cli:main"
