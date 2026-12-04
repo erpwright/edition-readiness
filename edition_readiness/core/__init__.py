@@ -19,17 +19,29 @@ from .effort import load_weights, parse_weights
 from .errors import AuditError
 from .license_exceptions import load_license_exceptions, parse_license_exceptions
 from .mapping import load_mapping, parse_mapping
+from .upgrade_data import (
+    UpgradeData,
+    load_oca_modules,
+    load_openupgrade_renames,
+    parse_oca_modules,
+    parse_openupgrade_renames,
+)
 
 __all__ = [
     "AuditError",
     "AuditOptions",
+    "UpgradeData",
     "load_ce_modules",
     "load_license_exceptions",
     "load_mapping",
+    "load_oca_modules",
+    "load_openupgrade_renames",
     "load_weights",
     "parse_ce_modules",
     "parse_license_exceptions",
     "parse_mapping",
+    "parse_oca_modules",
+    "parse_openupgrade_renames",
     "parse_weights",
     "run_audit",
 ]

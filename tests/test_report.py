@@ -526,7 +526,7 @@ def test_estimated_output_has_no_record_content_either(demo_dsns, scan):
 
 def test_json_document(document):
     data = json.loads(to_json(document))
-    assert data["schema_version"] == "0.2"
+    assert data["schema_version"] == "0.3"
     assert data["generated_at"] == GENERATED_AT
     assert data["tool_version"] == __version__
     assert data["tool_name"] == TOOL_NAME

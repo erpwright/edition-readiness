@@ -199,6 +199,54 @@ class RemovedField(_Result):
 
 
 @dataclasses.dataclass
+class UpgradeStep(_Result):
+    """One change of name between two major versions, as OpenUpgrade records it."""
+
+    version: str
+    change: str  # "renamed" or "merged"
+    to: str
+
+
+@dataclasses.dataclass
+class UpgradeModule(_Result):
+    """Where one installed module stands on the target version."""
+
+    module: str
+    title: str
+    origin: str  # the category of the module in this database (see ModuleInfo)
+    group: str
+    # The name on the target version: the same unless OpenUpgrade renames or merges it.
+    target_module: str
+    steps: List[UpgradeStep]
+    # OCA repositories that hold the module (its target name) on the target version, and
+    # (its present name) on the version of the database.
+    oca_repositories: List[str]
+    source_oca_repositories: List[str]
+    # The line of the effort estimate that the module belongs to; "" when it has none.
+    effort_group: str
+    note: str
+
+
+@dataclasses.dataclass
+class UpgradeResult(_Result):
+    """The upgrade readiness part of an audit."""
+
+    # "ready", or why there is nothing to show: "not_run", "unsupported_source",
+    # "no_target", "no_data".
+    status: str
+    source: str
+    target: str
+    # The target the caller asked for, "" for the default (the next major version).
+    requested_target: str
+    steps: List[str]
+    notes: List[str]
+    sources: Dict[str, Any]
+    summary: Dict[str, Any]
+    modules: List[UpgradeModule]
+    effort: Dict[str, Any]
+
+
+@dataclasses.dataclass
 class AuditResult(_Result):
     overview: Overview
     summary: Summary
@@ -216,3 +264,4 @@ class AuditResult(_Result):
     effort: Dict[str, Any]
     warnings: List[str]
     options: Dict[str, Any]
+    upgrade: UpgradeResult

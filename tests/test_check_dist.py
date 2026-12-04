@@ -11,7 +11,7 @@ tool = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(tool)
 
 DATA = ["branding.json", "ce_modules.json", "ee_ce_map.csv", "effort_weights.json"]
-DATA += ["ce_license_exceptions.csv"]
+DATA += ["ce_license_exceptions.csv", "oca_modules.json", "openupgrade_renames.json"]
 
 
 def wheel_members():

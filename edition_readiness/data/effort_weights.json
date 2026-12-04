@@ -15,5 +15,15 @@
     "other": {"low": 0.25, "high": 1.0}
   },
   "dependent_module_hours": {"low": 4, "high": 16},
-  "removed_field_with_data_hours": {"low": 0.25, "high": 1.0}
+  "removed_field_with_data_hours": {"low": 0.25, "high": 1.0},
+  "upgrade_fixed_hours": {"low": 12, "high": 32},
+  "upgrade_module_hours": {
+    "core": {"low": 0, "high": 0},
+    "renamed_or_merged": {"low": 0.25, "high": 1.0},
+    "oca_available": {"low": 0.5, "high": 2.0},
+    "oca_missing": {"low": 4, "high": 16},
+    "removed": {"low": 8, "high": 32},
+    "port": {"low": 4, "high": 24}
+  },
+  "upgrade_extra_version_factor": 0.5
 }

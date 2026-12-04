@@ -184,7 +184,7 @@ def test_an_unused_application_adds_no_effort(result):
 
 def test_schema_version_and_both_counts_in_the_json(result):
     document = build_document(result, "edition-readiness", "0", "2026-01-01T00:00:00+00:00")
-    assert document["schema_version"] == "0.2"
+    assert document["schema_version"] == "0.3"
     summary = document["summary"]
     assert (
         summary["enterprise_applications_with_data"],

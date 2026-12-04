@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 from datetime import datetime, timezone
 
@@ -12,9 +13,12 @@ from . import TOOL_NAME, __version__
 from .core import (
     AuditError,
     AuditOptions,
+    UpgradeData,
     load_ce_modules,
     load_license_exceptions,
     load_mapping,
+    load_oca_modules,
+    load_openupgrade_renames,
     load_weights,
     run_audit,
 )
@@ -54,6 +58,14 @@ def _positive_seconds(text):
     return value
 
 
+def _target_version(text):
+    """``18`` and ``18.0`` both mean ``18.0``."""
+    match = re.fullmatch(r"(\d+)(?:\.0)?", text.strip())
+    if not match:
+        raise argparse.ArgumentTypeError("must look like 18.0")
+    return "%s.0" % match.group(1)
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         prog=TOOL_NAME,
@@ -82,6 +94,29 @@ def build_parser():
         "--license-exceptions",
         metavar="FILE.csv",
         help="replace the built-in list of Community modules that declare licence OEEL-1",
+    )
+    scan.add_argument(
+        "--oca-modules",
+        metavar="FILE.json",
+        help="replace the built-in list of OCA modules per version (upgrade readiness)",
+    )
+    scan.add_argument(
+        "--openupgrade-renames",
+        metavar="FILE.json",
+        help="replace the built-in list of modules that OpenUpgrade renames or merges",
+    )
+    upgrade = scan.add_mutually_exclusive_group()
+    upgrade.add_argument(
+        "--target",
+        type=_target_version,
+        metavar="VERSION",
+        help="Odoo version to check the installed modules against, for example 18.0 "
+        "(default: the next major version after the database's)",
+    )
+    upgrade.add_argument(
+        "--no-upgrade",
+        action="store_true",
+        help="leave the upgrade readiness part out of the report",
     )
     scan.add_argument(
         "--timeout",
@@ -118,6 +153,44 @@ def _fail(message):
     return 1
 
 
+_GROUP_WORDS = (
+    ("renamed", "renamed"),
+    ("merged", "merged"),
+    ("removed", "dropped from the core"),
+    ("oca_available", "on OCA"),
+    ("oca_missing", "OCA module not on the target branch"),
+    ("port", "to port"),
+)
+
+
+def _print_upgrade(upgrade, switched_off):
+    if switched_off:
+        return
+    for note in upgrade.notes:
+        print("Note: %s" % note)
+    if upgrade.status != "ready":
+        return
+    summary = upgrade.summary
+    groups = summary["by_group"]
+    detail = ", ".join("%d %s" % (groups[key], words) for key, words in _GROUP_WORDS if groups[key])
+    print(
+        "Upgrade readiness, %s to %s: %d of %d modules are in the core of %s as they are%s"
+        % (
+            upgrade.source,
+            upgrade.target,
+            groups["core"],
+            summary["classified_modules"],
+            upgrade.target,
+            " | %s" % detail if detail else "",
+        )
+    )
+    if summary["effort_low_h"] is not None:
+        print(
+            "Indicative upgrade effort: %g-%g h (sample weights, not a quote)"
+            % (summary["effort_low_h"], summary["effort_high_h"])
+        )
+
+
 def scan(args):
     try:
         mapping = load_mapping(args.mapping or data_path("ee_ce_map.csv"))
@@ -126,6 +199,14 @@ def scan(args):
             args.license_exceptions or data_path("ce_license_exceptions.csv")
         )
         ce_modules = load_ce_modules(args.ce_modules or data_path("ce_modules.json"))
+        upgrade_data = None
+        if not args.no_upgrade:
+            upgrade_data = UpgradeData(
+                load_oca_modules(args.oca_modules or data_path("oca_modules.json")),
+                load_openupgrade_renames(
+                    args.openupgrade_renames or data_path("openupgrade_renames.json")
+                ),
+            )
     except AuditError as exc:
         return _fail(str(exc))
     with open(data_path("branding.json"), encoding="utf-8") as handle:
@@ -144,6 +225,8 @@ def scan(args):
                 AuditOptions(estimate_counts=args.estimate_counts),
                 license_exceptions=license_exceptions,
                 ce_modules=ce_modules,
+                upgrade_data=upgrade_data,
+                target=args.target,
             )
     except AuditError as exc:
         return _fail(str(exc))
@@ -191,6 +274,7 @@ def scan(args):
             "Treated as Community although licensed OEEL-1: %s"
             % ", ".join(m.module for m in result.reclassified_modules)
         )
+    _print_upgrade(result.upgrade, args.no_upgrade)
     for warning in result.warnings:
         print("Note: %s" % warning)
     for label, path in (("HTML report", args.out), ("JSON data", args.json_path)):

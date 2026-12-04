@@ -16,6 +16,35 @@ _RANGE_KEYS = (
     "removed_field_with_data_hours",
 )
 _STUDIO_KEYS = ("model", "field", "view", "action_or_menu", "other")
+# The weights of the upgrade part. Optional as a whole, so that a weights file written for
+# an earlier release still loads; without them no upgrade effort is estimated.
+_UPGRADE_MODULE_KEYS = (
+    "core",
+    "renamed_or_merged",
+    "oca_available",
+    "oca_missing",
+    "removed",
+    "port",
+)
+_UPGRADE_LABELS = {
+    "renamed_or_merged": "renamed or merged modules",
+    "oca_available": "modules to take from OCA",
+    "oca_missing": "OCA modules to port",
+    "removed": "modules dropped from the core, with no OCA module",
+    "port": "custom and third-party modules to port",
+    "core": "core modules",
+}
+UPGRADE_DISCLAIMER = (
+    "Indicative estimate of the work to port and check modules for the target version. "
+    "Sample weights, not calibrated: a manual review is needed, and fixed price is set "
+    "after the audit."
+)
+# Modules that need code to be written or ported (see upgrade.CODE_WORK).
+CODE_WORK_KEYS = ("oca_missing", "removed", "port")
+UPGRADE_NOT_ESTIMATED = (
+    "No upgrade effort is estimated: the weights file has no upgrade weights "
+    "(upgrade_fixed_hours, upgrade_module_hours, upgrade_extra_version_factor)."
+)
 _STUDIO_LABELS = {
     "model": "models",
     "field": "fields",
@@ -67,7 +96,35 @@ def parse_weights(data):
             raise AuditError("Weights: volume tiers need increasing max_rows values.")
         else:
             previous = limit
+    _check_upgrade_weights(data)
     return data
+
+
+def _check_upgrade_weights(data):
+    present = [
+        key
+        for key in ("upgrade_fixed_hours", "upgrade_module_hours", "upgrade_extra_version_factor")
+        if key in data
+    ]
+    if not present:
+        return
+    if len(present) != 3:
+        raise AuditError(
+            "Weights: upgrade_fixed_hours, upgrade_module_hours and upgrade_extra_version_factor "
+            "must be given together."
+        )
+    _check_range(data["upgrade_fixed_hours"], "upgrade_fixed_hours")
+    modules = data["upgrade_module_hours"]
+    if not isinstance(modules, dict):
+        raise AuditError("Weights: upgrade_module_hours is missing.")
+    for key in _UPGRADE_MODULE_KEYS:
+        _check_range(modules.get(key), "upgrade_module_hours.%s" % key)
+    if not _number(data["upgrade_extra_version_factor"]):
+        raise AuditError("Weights: upgrade_extra_version_factor must be 0 or more.")
+
+
+def has_upgrade_weights(weights):
+    return "upgrade_module_hours" in weights
 
 
 def load_weights(path):
@@ -200,4 +257,69 @@ def estimate(weights, applications, studio_counts, dependent_modules, fields_wit
         "total_low_h": round(sum(line["low_h"] for line in lines), 2),
         "total_high_h": round(sum(line["high_h"] for line in lines), 2),
         "disclaimer": DISCLAIMER,
+    }
+
+
+def estimate_upgrade(weights, counts, version_steps, enterprise_modules=0):
+    """Indicative effort of an upgrade, as lines that add up to the total.
+
+    ``counts`` maps a line of the estimate (a key of ``upgrade_module_hours``) to the
+    number of modules that belong to it; ``version_steps`` is the number of major versions
+    to go through. A fixed part is counted for each version. Modules that need code are
+    counted again for each version beyond the first, at ``upgrade_extra_version_factor``
+    of their hours.
+    """
+    if not has_upgrade_weights(weights):
+        return {
+            "applicable": False,
+            "note": UPGRADE_NOT_ESTIMATED,
+            "lines": [],
+            "total_low_h": None,
+            "total_high_h": None,
+            "disclaimer": "",
+        }
+    steps = max(1, version_steps)
+    fixed = weights["upgrade_fixed_hours"]
+    lines = [
+        _line(
+            "fixed",
+            "Fixed part",
+            "%s × %d version %s: staging environment, migration run, regression check and cut-over"
+            % (_hours_text(fixed["low"], fixed["high"]), steps, "step" if steps == 1 else "steps"),
+            steps * fixed["low"],
+            steps * fixed["high"],
+        )
+    ]
+    extra = weights["upgrade_extra_version_factor"]
+    for key in _UPGRADE_MODULE_KEYS:
+        quantity = counts.get(key, 0)
+        hours = weights["upgrade_module_hours"][key]
+        if not quantity or not (hours["low"] or hours["high"]):
+            continue
+        factor = 1 + extra * (steps - 1) if key in CODE_WORK_KEYS else 1
+        basis = "%d × %s" % (quantity, _hours_text(hours["low"], hours["high"]))
+        if factor != 1:
+            basis += " × %g for %d version steps" % (factor, steps)
+        lines.append(
+            _line(
+                "upgrade_modules",
+                "Upgrade: %s" % _UPGRADE_LABELS[key],
+                basis,
+                quantity * hours["low"] * factor,
+                quantity * hours["high"] * factor,
+            )
+        )
+    note = ""
+    if enterprise_modules:
+        note = "Leaves out the %d Enterprise module%s: see the Enterprise estimate." % (
+            enterprise_modules,
+            "" if enterprise_modules == 1 else "s",
+        )
+    return {
+        "applicable": True,
+        "note": note,
+        "lines": lines,
+        "total_low_h": round(sum(line["low_h"] for line in lines), 2),
+        "total_high_h": round(sum(line["high_h"] for line in lines), 2),
+        "disclaimer": UPGRADE_DISCLAIMER,
     }
