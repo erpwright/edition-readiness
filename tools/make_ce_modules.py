@@ -56,6 +56,11 @@ def git(directory, *arguments):
     return completed.stdout.strip()
 
 
+def iso_date(text):
+    """Write UTC as ``+00:00`` whatever the version of git: some write it as ``Z``."""
+    return text[:-1] + "+00:00" if text.endswith("Z") else text
+
+
 def build(versions, fetched):
     result = {}
     for series, directory in versions:
@@ -67,7 +72,7 @@ def build(versions, fetched):
         result[series] = {
             "branch": git(directory, "rev-parse", "--abbrev-ref", "HEAD") or series,
             "commit": git(directory, "rev-parse", "HEAD"),
-            "commit_date": git(directory, "log", "-1", "--format=%cI"),
+            "commit_date": iso_date(git(directory, "log", "-1", "--format=%cI")),
             "fetched": fetched,
             "modules": names,
         }

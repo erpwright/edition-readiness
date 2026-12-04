@@ -254,7 +254,7 @@
     "source": "https://github.com/odoo/odoo",
     "branch": "16.0",
     "commit": "57d348c517cbe1533f536cd4e55370d17bf35dcd",
-    "fetched": "2026-12-02",
+    "fetched": "2026-12-04",
     "listed_modules": 517,
     "recognised_by_name": []
   },

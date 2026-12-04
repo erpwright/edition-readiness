@@ -227,11 +227,11 @@ unreviewed row carries a "Draft mapping" notice, once.
   evidence. This is a classification rule, not a statement about licence terms. A row
   stays even if a later build changes the manifest, because databases installed from an
   older build still carry the old value.
-- What was scanned for OEEL-1, on 2026-12-02: every manifest of the images `odoo:16`
-  (build 16.0-20240711) and `odoo:17` (build 17.0-20240312), and every manifest of the
-  public repository at branch `16.0` (commit `57d348c`, 517 modules) and branch `17.0`
-  (commit `396bbff`, 612 modules). Nothing else declares OEEL-1 there. Image builds
-  newer than the two above were not scanned, and a branch moves on. Another Community
+- What was scanned for OEEL-1: on 2026-12-02, every manifest of the images `odoo:16`
+  (build 16.0-20240711) and `odoo:17` (build 17.0-20240312); on 2026-12-04, every
+  manifest of the public repository at branch `16.0` (commit `57d348c`, 517 modules) and
+  branch `17.0` (commit `111c157`, 612 modules). Nothing else declares OEEL-1 there.
+  Image builds newer than the two above were not scanned, and a branch moves on. Another Community
   module declaring OEEL-1 would be counted as Enterprise. When nothing else points to
   Enterprise, the edition is then "unclear", with a warning, and an effort estimate is
   shown that should be checked by hand.
