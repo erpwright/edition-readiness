@@ -270,8 +270,8 @@
     "series": "17.0",
     "source": "https://github.com/odoo/odoo",
     "branch": "17.0",
-    "commit": "396bbffbbc89b2db11503feac313c30af8913002",
-    "fetched": "2026-12-02",
+    "commit": "111c157ca30563e0b3404a3f0a2a00304a832376",
+    "fetched": "2026-12-04",
     "listed_modules": 612,
     "recognised_by_name": []
   },

@@ -1132,12 +1132,12 @@ def _appendix(document):
 
 
 def _next_steps(branding, has_estimate):
-    # TODO(2.1): placeholder wording. Replace it with the text approved for the landing
-    # page (package 2.1). Keep it neutral: no price, no offer, no promotion.
+    # Keep it neutral and in step with what the website says about the audit: a paid
+    # service that works from this report file, not from the database. No price, no offer.
     steps = [
         "reviews the mapping: each Community or OCA option is checked against your version "
         "and the way you use the application;",
-        "checks the data behind every figure in this report;",
+        "goes through the modules, the data and the customizations that this report lists;",
     ]
     comparison = (
         "compares renewing, upgrading and moving to Community, with the cost over three years"
@@ -1148,7 +1148,10 @@ def _next_steps(branding, has_estimate):
     else:
         steps.append(comparison + ".")
     parts = [
-        paragraph("This report is an automated first pass. A manual audit goes further. It:"),
+        paragraph(
+            "This report is an automated first pass. The Exit & Upgrade Audit, a paid service, "
+            "goes further. It works from this report file, not from your database. It:"
+        ),
         Raw('<ul class="steps">%s</ul>' % "".join("<li>%s</li>" % esc(s) for s in steps)),
     ]
     contacts = [esc(branding["brand"])]
