@@ -265,11 +265,12 @@ unreviewed row carries a "Draft mapping" notice, once.
 
 ## As an Odoo module
 
-The same audit also exists as a free Odoo module, **Edition Readiness Report**
-(`edition_readiness_report`), for people who prefer to run it from the Odoo interface
-(Settings > Readiness Report). It lives on the branches `16.0` and `17.0` of this
-repository, and carries a copy of the same core. Its report is the same HTML file,
-downloaded from the scan record.
+The same audit also exists as a free Odoo module, **Enterprise to Community Scan**
+(technical name `edition_readiness_report`), for people who prefer to run it from the Odoo
+interface (Settings > Readiness Report). It lives on the branches `16.0` and `17.0` of this
+repository, and carries a copy of the same core. Its report is the same HTML file, titled
+"Edition Readiness Report" like the one of the command line tool, downloaded from the scan
+record.
 
 ## Development and contributions
 

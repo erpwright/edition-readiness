@@ -84,8 +84,8 @@ First release.
 - `tools/check_mapping.py` checks every `core:` and `oca:` option of the mapping table on
   GitHub. It needs the network, so it stays outside the package; the tool itself never
   uses the network.
-- `tools/sync_core.py` copies the core into the free Odoo module of the same name on the
-  branches `16.0` and `17.0`, and records the source commit and a digest, so that a hand
+- `tools/sync_core.py` copies the core into the free Odoo module `edition_readiness_report`
+  on the branches `16.0` and `17.0`, and records the source commit and a digest, so that a hand
   edit can be told from a sync.
 - `tools/check_dist.py` checks what the wheel and the source distribution contain.
 - Demo database builder, tests, and an optional check against a real Community schema.
