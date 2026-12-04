@@ -422,8 +422,10 @@ def test_branding_full(document):
     assert '<a href="mailto:hello@example.test">' in other
     steps = page[page.index('id="next-steps"') : page.index("<footer>")]
     for text in (
+        "Exit &amp; Upgrade Audit, a paid service",
+        "works from this report file, not from your database",
         "reviews the mapping",
-        "checks the data behind every figure",
+        "goes through the modules, the data and the customizations that this report lists",
         "renewing, upgrading and moving to Community, with the cost over three years",
         "fixed price",
     ):
