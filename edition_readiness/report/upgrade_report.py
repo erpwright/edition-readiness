@@ -165,7 +165,7 @@ def upgrade_glance(document):
     if summary["effort_low_h"] is not None:
         sentences.append(
             text(
-                "Indicative effort: ",
+                "Indicative effort for the upgrade: ",
                 strong(hours_range(summary["effort_low_h"], summary["effort_high_h"])),
                 ".",
             )

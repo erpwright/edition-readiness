@@ -262,3 +262,42 @@ def test_the_bundled_data_covers_the_next_version_of_16_and_17(oca, renames, ce_
     assert data.targets("17.0", ce_modules) == ["18.0", "19.0", "20.0"]
     assert data.targets("19.0", ce_modules) == ["20.0"]
     assert data.targets("20.0", ce_modules) == []
+
+
+def test_the_bundled_data_agree_with_each_other(oca, renames, ce_modules):
+    """Every official module of a version is accounted for on the next one.
+
+    A list that was cut short, or taken from the wrong branch, would show here as modules
+    that are neither on the next version nor renamed, merged or dropped.
+    """
+    from edition_readiness.core import parse_weights, upgrade
+
+    with open(data_path("effort_weights.json"), encoding="utf-8") as handle:
+        weights = parse_weights(json.load(handle))
+    data = UpgradeData(oca, renames)
+    for source, target in (("16.0", "17.0"), ("17.0", "18.0"), ("18.0", "19.0"), ("19.0", "20.0")):
+        names = sorted(ce_modules[source]["modules"])
+        modules = {name: {"title": "", "category": "odoo_community"} for name in names}
+        result = upgrade.analyse(
+            modules, set(names), source, target, target, ce_modules, data, weights
+        )
+        groups = {}
+        for module in result.modules:
+            groups.setdefault(module.group, []).append(module.module)
+        assert set(groups) <= {"core", "renamed", "merged", "removed"}, (source, groups.keys())
+        assert len(groups["core"]) > 0.85 * len(names), (source, target)
+        assert result.status == "ready", source
+        # The one note allowed: a young OCA branch holds few modules (20.0 at the time).
+        assert all("OCA branch" in note for note in result.notes), (source, result.notes)
+    # The best known renames and merges of the first step.
+    first = upgrade.analyse(
+        {"note": {"title": "", "category": "odoo_community"}},
+        {"note"},
+        "16.0",
+        "17.0",
+        "17.0",
+        ce_modules,
+        data,
+        weights,
+    )
+    assert [(m.group, m.target_module) for m in first.modules] == [("renamed", "project_todo")]
