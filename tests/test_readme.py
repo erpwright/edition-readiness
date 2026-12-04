@@ -68,7 +68,8 @@ def test_readme_covers_what_acceptance_asks_for():
         assert heading in text
     # What a stranger needs to know before they install it.
     assert "pip install edition-readiness" in text
-    assert "after the first release" in text.lower()
+    assert "Install it from PyPI:" in text
+    assert "after the first release" not in text.lower()
     assert "https://erpwright.com" in text
 
 
@@ -92,7 +93,8 @@ def test_the_links_of_the_readme_work_on_pypi():
 def test_security_policy_names_a_private_channel():
     text = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
     assert "private vulnerability reporting" in text.lower()
-    assert "TODO(1.3b)" in text or "security@erpwright.com" in text
+    assert "Report a vulnerability" in text
+    assert "TODO" not in text
 
 
 def test_readme_documents_every_scan_option():

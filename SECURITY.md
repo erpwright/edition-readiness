@@ -13,9 +13,6 @@ Please do not open a public issue or pull request for a vulnerability, and do no
 include real customer data in a report: a minimal example on a made-up database is
 enough.
 
-<!-- TODO(1.3b): when the alias security@erpwright.com receives mail, add here:
-"If you cannot use GitHub, write to security@erpwright.com." -->
-
 A good report says:
 
 - which version of the tool (`edition-readiness --version`) or of the Odoo module

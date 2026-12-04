@@ -42,7 +42,7 @@ The report describes your database structure. Treat it as internal information.
 
 ## Install
 
-After the first release, install it from PyPI:
+Install it from PyPI:
 
 ```sh
 python -m pip install edition-readiness
