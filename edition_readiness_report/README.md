@@ -1,8 +1,12 @@
-# Edition Readiness Report
+# Enterprise to Community Scan
 
-A read-only inventory of an Odoo 16 database: installed modules by licence, data held in
-edition-specific models, Studio customisations and dependencies. Each scan is kept as a
-record with an HTML report and a JSON file.
+Technical name: `edition_readiness_report`.
+
+A read-only inventory of an Odoo 16 database, for anyone weighing a move from Enterprise
+to Community or wanting to know what the database uses from Enterprise: installed
+modules by licence, data held in edition-specific models, Studio customisations and
+dependencies. Each scan is kept as a record with an HTML report and a JSON file. It
+changes and converts nothing.
 
 It depends on `base` only, so it installs on Community and on Enterprise. Free, LGPL-3,
 by ERPwright. Beta (version 0.1).
@@ -10,7 +14,7 @@ by ERPwright. Beta (version 0.1).
 ## Install
 
 Copy the folder `edition_readiness_report` into an addons path of your server, restart,
-update the list of apps and install **Edition Readiness Report**. Nothing else is needed:
+update the list of apps and install **Enterprise to Community Scan**. Nothing else is needed:
 the audit code is inside the module (`lib/`), and no Python package has to be installed.
 
 ## Use
@@ -39,7 +43,8 @@ deleting a record deletes its two files.
 At a glance (a short conclusion, four figures, one line per Enterprise application),
 three charts, the Enterprise applications with their Community and OCA options, the
 customisations at risk, the indicative effort and a technical appendix with every table.
-The JSON file follows `schema_version` 0.2 of the audit core.
+The report is titled "Edition Readiness Report", like the one of the command line tool
+`edition-readiness`. The JSON file follows `schema_version` 0.2 of the audit core.
 
 On a database without Enterprise modules the report says so, and the effort reads
 "Not applicable" instead of 0 hours.

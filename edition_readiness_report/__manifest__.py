@@ -1,9 +1,9 @@
 {
-    "name": "Edition Readiness Report",
+    "name": "Enterprise to Community Scan",
     "version": "16.0.0.1.0",
     "summary": (
-        "Inventory installed modules by licence, data in edition-specific models, "
-        "Studio customisations and dependencies"
+        "Read-only check before moving from Enterprise to Community: Enterprise modules, "
+        "data in Enterprise-only models, Studio customisations, dependencies"
     ),
     "author": "ERPwright",
     "website": "https://erpwright.com",
