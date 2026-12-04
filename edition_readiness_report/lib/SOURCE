@@ -6,7 +6,7 @@ tree_sha256 is the SHA-256 of the lines '<sha256 of the file> <path below lib/>'
 per file of lib/ other than this one, sorted by path, each ending in a line feed.
 
 source: erpwright/edition-readiness, branch main
-commit: ef825a7ab7d6ac2f8ac4b967a9c525d6265c5c93
-commit_date: 2026-12-02T09:20:42+07:00
+commit: 22cea5c41ba8a999e07db15755aa7805e1f5ef26
+commit_date: 2026-12-04T09:16:05+07:00
 tool_version: 0.1.0
-tree_sha256: 5b9a832fb76b43851fcd4c64f0cd12fe68a924cdb4788476aceabb58c2c66fb1
+tree_sha256: d0612ca47fc3722ceefbb76d373eedb73d913d326f5d390409e6d3a3e9bd792e
