@@ -3,6 +3,16 @@
 All notable changes to this project are listed here. Versions are `MAJOR.MINOR.PATCH`;
 while the major number is 0, any release may change behaviour or the format of the data.
 
+## Unreleased
+
+### Changed
+
+- `ce_modules.json` also lists the official Community modules of the branches 18.0, 19.0
+  and 20.0 (commit and date recorded for each). The entries for 16.0 and 17.0 are
+  unchanged.
+- `tools/make_ce_modules.py --merge` adds versions to the existing list and keeps the
+  others as they are.
+
 ## 0.1.0 — 2026-12-06
 
 First release.

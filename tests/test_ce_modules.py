@@ -29,7 +29,7 @@ def _text(**versions):
 
 
 def test_bundled_list(ce_modules):
-    assert sorted(ce_modules) == ["16.0", "17.0"]
+    assert sorted(ce_modules) == ["16.0", "17.0", "18.0", "19.0", "20.0"]
     for series, entry in ce_modules.items():
         assert entry["source"] == "https://github.com/odoo/odoo"
         assert entry["branch"] == series
