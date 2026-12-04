@@ -5,6 +5,34 @@ while the major number is 0, any release may change behaviour or the format of t
 
 ## Unreleased
 
+### Added
+
+**Upgrade readiness**
+
+- A new part of the scan sorts every installed module by what would happen to it on a
+  target version: core Community on the target, renamed or merged (as OpenUpgrade records
+  it), dropped from core, on OCA for the target, OCA but not on the target branch, or
+  custom or third-party code to port. Enterprise modules keep the existing handling and
+  are not repeated. The match is by technical name only.
+- `--target VERSION` (default: the next major version, up to 20.0 where the data cover
+  it), `--no-upgrade`, `--oca-modules FILE.json` and `--openupgrade-renames FILE.json`.
+  A target that is not later than the database, or that the data do not cover, stops the
+  scan with a message before anything is written.
+- An indicative effort estimate for the upgrade, by group of modules and by version step,
+  labelled as an estimate. It uses new keys of `effort_weights.json`
+  (`upgrade_fixed_hours`, `upgrade_module_hours`, `upgrade_extra_version_factor`); the
+  existing keys are unchanged. A weights file without the new keys turns it off.
+- HTML: an "Upgrade readiness" section, one extra line on the "At a glance" page, and an
+  "Upgrade data" part in the appendix that names the sources, commits and dates. JSON:
+  an `upgrade` block; `schema_version` is now `0.3`. The fields that were there are
+  unchanged, so a reader of `0.2` still finds them.
+- Bundled data, read from public sources on 2026-12-05 and used without the network:
+  `oca_modules.json` (the installable modules of the OCA repositories on the branches
+  16.0 to 20.0) and `openupgrade_renames.json` (the renamed and merged modules that
+  OpenUpgrade records for 17.0 to 20.0). Both keep the source, the commits and the date.
+- `tools/make_upgrade_data.py` renews both files through the GitHub CLI. It reads
+  manifests and `apriori.py` as data, and keeps module names only.
+
 ### Changed
 
 - `ce_modules.json` also lists the official Community modules of the branches 18.0, 19.0
