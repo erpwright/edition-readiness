@@ -265,14 +265,23 @@ def oca_version(github, repositories, branch, fetched, log=None):
 def parse_apriori(text):
     """``{"renamed_modules": {...}, "merged_modules": {...}}`` read from the source, not run."""
     found = {}
-    for node in ast.parse(text).body:
+    try:
+        body = ast.parse(text).body
+    except (SyntaxError, ValueError, MemoryError, RecursionError) as exc:
+        raise FetchError("%s cannot be read: %s" % (APRIORI_PATH, exc)) from exc
+    for node in body:
         if (
             isinstance(node, ast.Assign)
             and len(node.targets) == 1
             and isinstance(node.targets[0], ast.Name)
             and node.targets[0].id in APRIORI_NAMES
         ):
-            found[node.targets[0].id] = ast.literal_eval(node.value)
+            try:
+                found[node.targets[0].id] = ast.literal_eval(node.value)
+            except (ValueError, TypeError, MemoryError, RecursionError) as exc:
+                raise FetchError(
+                    "%s is not a plain literal in %s" % (node.targets[0].id, APRIORI_PATH)
+                ) from exc
     for key in APRIORI_NAMES:
         mapping = found.get(key)
         if not isinstance(mapping, dict):
