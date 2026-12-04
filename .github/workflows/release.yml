@@ -1,0 +1,52 @@
+name: release
+
+# Publishes the package to PyPI when a tag "vX.Y.Z" is pushed, through a trusted publisher
+# (OpenID Connect): no token or password is stored anywhere. Pull requests and ordinary
+# pushes never run this workflow.
+#
+# Set up once, before the first tag (see "Releasing" in CONTRIBUTING.md):
+#   - PyPI: in the account menu, Publishing, add a pending trusted publisher for the
+#     project edition-readiness (owner erpwright, repository edition-readiness,
+#     workflow release.yml, environment pypi).
+#   - GitHub: Settings, Environments, create "pypi" and require a reviewer.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - name: Check what the files contain, and that their version is the tag's
+        run: python tools/check_dist.py dist/* --tag "$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/edition-readiness/
+    permissions:
+      id-token: write # the trusted publisher needs it, and only this job gets it
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

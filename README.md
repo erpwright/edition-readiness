@@ -2,7 +2,7 @@
 
 An edition and upgrade readiness report for Odoo 16 and 17 databases. It runs on your
 machine, connects to PostgreSQL **read-only**, and writes one self-contained HTML file
-and a JSON file.
+and a JSON file. Nothing leaves your machine.
 
 It answers six questions:
 
@@ -12,18 +12,19 @@ It answers six questions:
 3. How much data sits in the models that would disappear without Enterprise (records,
    attachments, chatter messages)?
 4. How much data sits in the fields Enterprise adds to the models that would remain?
-5. What has Studio customized, and which of those items are at risk?
-6. Which community (core or OCA) options exist, what is missing, and roughly how many
+5. What has Studio customised, and which of those items are at risk?
+6. Which Community (core or OCA) options exist, what is missing, and roughly how many
    hours of work is it?
 
-> The tool name is provisional and may change before the first public release.
+The report is meant for the person who has to decide: renew, upgrade, or move to
+Community. It does not give legal advice and does not assess contract or licence terms.
 
 ## What it reads, and what it never does
 
 | It does | It never does |
 |---|---|
 | Run `SELECT` statements only, on a connection opened with `default_transaction_read_only=on` and a statement timeout | Write to the database |
-| Read catalog metadata: installed modules, dependencies, models, fields, external identifiers, view inheritance | Retrieve record content: names of customers, ticket text, file names, message bodies |
+| Read catalogue metadata: installed modules, dependencies, models, fields, external identifiers, view inheritance | Retrieve record content: names of customers, ticket text, file names, message bodies |
 | Count rows, non-NULL values, attachments (and their recorded size) and messages | Send anything over the network except to your PostgreSQL server: no telemetry, no update check |
 | Print module, model, field and view names in the report | Print menu, action or filter names, or the identifier names Studio derives from them |
 | | Query system parameters, or touch the Enterprise licence check or usage statistics |
@@ -33,25 +34,35 @@ The report describes your database structure. Treat it as internal information.
 ## Requirements
 
 - Python 3.10 or newer.
-- Network access to the PostgreSQL server of the database to scan (Odoo 16 or 17).
-- Docker, only to run the tests or the demo.
+- A PostgreSQL server that holds an Odoo 16 or 17 database, reachable from the machine
+  where you run the tool. You do not need Odoo itself on that machine, nor the PostgreSQL
+  client programs: the only dependency, `psycopg2-binary`, brings what it needs.
+- A PostgreSQL role that can read that database. The next section shows how to create
+  one that can do nothing else.
 
 ## Install
 
-The package is not published yet. From a copy of this repository:
+After the first release, install it from PyPI:
+
+```sh
+python -m pip install edition-readiness
+```
+
+To keep it apart from your other Python packages, first create a virtual environment:
 
 ```sh
 python -m venv .venv
 ```
 
 Activate it (`.venv\Scripts\Activate.ps1` in PowerShell, `. .venv/bin/activate` in a
-POSIX shell), then:
+POSIX shell), then run the `pip` command above.
+
+To install from a copy of this repository instead, run `python -m pip install .` in its
+folder. Check the installation with:
 
 ```sh
-python -m pip install .
+edition-readiness --version
 ```
-
-The only runtime dependency is `psycopg2-binary`.
 
 ## Create a read-only database role
 
@@ -113,13 +124,13 @@ variables apply.
 | `--out FILE.html` | HTML report. One file, no script, nothing loaded from outside: opens offline, works on a phone, prints to PDF on A4 portrait with the "At a glance" page first. |
 | `--json FILE.json` | The same data as JSON (`schema_version` `0.2`). At least one of `--out` and `--json` is required. |
 | `--title TEXT` | Report title. |
-| `--branding full\|minimal\|none` | `full` (default) adds a brand line and a "Next steps" section with the website and the contact e-mail address from `branding.json`; `minimal` keeps one author line, with no website and no address; `none` shows no brand. The look is the same in all three. |
+| `--branding full\|minimal\|none` | `full` (default) adds a brand line and a "Next steps" section with the website and the contact e-mail address from `branding.json`; `minimal` keeps one author line, with no website and no address; `none` shows no brand. The look is the same in all three. Only the report is affected: the tool itself never contacts anyone. |
 | `--timeout SECONDS` | Statement timeout, 60 by default. A row or value count that exceeds it falls back to the planner estimate and is marked as such. Attachment and message counts that exceed it are reported as unknown. |
 | `--estimate-counts` | Estimate row and field value counts from planner statistics instead of counting. Less accurate. Attachments and messages are still counted, and an empty result is checked against the table. |
-| `--mapping FILE.csv` | Replaces the built-in table of alternatives. Same columns as [ee_ce_map.csv](edition_readiness/data/ee_ce_map.csv). |
-| `--weights FILE.json` | Replaces the effort weights. Same keys as [effort_weights.json](edition_readiness/data/effort_weights.json). |
-| `--ce-modules FILE.json` | Replaces the list of modules of the official Community source (see [Detection rules](#known-limitations)). Same layout as [ce_modules.json](edition_readiness/data/ce_modules.json). A file with `{"versions": {}}` recognises nothing, so only the author counts. |
-| `--license-exceptions FILE.csv` | Replaces the list of Community modules that declare licence OEEL-1 (see [Detection rules](#known-limitations)). Same columns as [ce_license_exceptions.csv](edition_readiness/data/ce_license_exceptions.csv). A file with only the header turns the list off. |
+| `--mapping FILE.csv` | Replaces the built-in table of alternatives. Same columns as [ee_ce_map.csv](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/ee_ce_map.csv). |
+| `--weights FILE.json` | Replaces the effort weights. Same keys as [effort_weights.json](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/effort_weights.json). |
+| `--ce-modules FILE.json` | Replaces the list of modules of the official Community source (see "Detection rules" below). Same layout as [ce_modules.json](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/ce_modules.json). A file with `{"versions": {}}` recognises nothing, so only the author counts. |
+| `--license-exceptions FILE.csv` | Replaces the list of Community modules that declare licence OEEL-1 (see "Detection rules" below). Same columns as [ce_license_exceptions.csv](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/ce_license_exceptions.csv). A file with only the header turns the list off. |
 
 Exit status: 0 on success, 1 if the scan failed, 2 for a command-line mistake.
 
@@ -127,7 +138,7 @@ Exit status: 0 on success, 1 if the scan failed, 2 for a command-line mistake.
 decides: a short conclusion, four figures, and one row per Enterprise application with
 its data volume, how much of it a Community or OCA option covers ("coverage") and how
 much data would have to move ("data migration"). Charts, the applications with their
-options, the customizations at risk and the effort table follow. The technical appendix
+options, the customisations at risk and the effort table follow. The technical appendix
 holds everything behind the figures, with a glossary. A database without Enterprise
 modules gets a shorter report: the empty Enterprise sections are left out. The report
 holds names of modules, models and fields, and counts; never record content.
@@ -137,108 +148,14 @@ sample values; every built-in mapping row is still a draft (`reviewed=no`). With
 Enterprise module the report shows no hours at all: the estimate is "not applicable",
 and the JSON totals are `null`.
 
-**The mapping table** ([ee_ce_map.csv](edition_readiness/data/ee_ce_map.csv)) covers 35
-Enterprise modules on 16.0 and 17.0 (45 rows; one row can serve both versions). For each
-it names the Community (`core:`) or OCA (`oca:<repository>/<module>`) modules that cover
-part of the need, how much they cover, how much data would have to move, an hours range
-and what is missing; a few rows have no option yet. **All rows are drafts
+**The mapping table** ([ee_ce_map.csv](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/ee_ce_map.csv))
+covers 35 Enterprise modules on 16.0 and 17.0 (45 rows; one row can serve both versions).
+For each it names the Community (`core:`) or OCA (`oca:<repository>/<module>`) modules
+that cover part of the need, how much they cover, how much data would have to move, an
+hours range and what is missing; a few rows have no option yet. **All rows are drafts
 (`reviewed=no`)**: the options were checked to exist and to be installable on their
 branch, but nobody has yet judged by hand how well they fit. A report that uses any
 unreviewed row carries a "Draft mapping" notice, once.
-
-To check the table against GitHub after changing it, and before a release (development
-only: the script reads public GitHub pages, so it needs the network, which the tool
-itself never does; it is not part of the package, the wheel or the source distribution):
-
-```sh
-python -I tools/check_mapping.py
-```
-
-It looks up every `core:` and `oca:` option on the branch of each version of its row and
-checks that the module has a manifest that does not set `installable` to `False`. No
-token is needed; if `GITHUB_TOKEN` is set it is used to raise the rate limit. Exit status
-0: all options pass; 1: an option is missing or not installable; 2: nothing failed but
-some could not be checked (network, rate limit). `--json-out FILE` also writes the
-results as JSON, and `--csv FILE` checks another table.
-
-## Try it on the demo database
-
-The demo database is entirely made up ("Demo Co"). It imitates the catalog of version 16
-or 17 with fake Enterprise modules, a custom module and Studio customizations.
-
-```sh
-python -m pip install -e ".[dev]"
-```
-
-```sh
-docker compose up -d --wait db
-```
-
-```sh
-python tests/fixtures/demo_db.py --version 17
-```
-
-```sh
-edition-readiness scan --dsn "postgresql://postgres:postgres@127.0.0.1:55432/er_demo_v17" --out out/report_demo_v17.html --json out/report_demo_v17.json
-```
-
-Use `--version 16` and `er_demo_v16` for the version 16 variant. Expected result for
-both: 3 of 5 Enterprise applications hold data (4 by the first count, which also counts
-what modules install and default values), 2 modules depend on Enterprise.
-
-A made-up Community database, with accounting and modules that declare licence OEEL-1,
-is built with `--edition community`. Expected result: edition "community", no Enterprise
-module and no effort estimate.
-
-```sh
-python tests/fixtures/demo_db.py --version 17 --edition community
-```
-
-```sh
-edition-readiness scan --dsn "postgresql://postgres:postgres@127.0.0.1:55432/er_demo_ce_v17" --out out/report_demo_ce_v17.html
-```
-
-The password above belongs to the throwaway test server, which only listens on
-localhost.
-
-## Run the tests
-
-PostgreSQL comes from [docker-compose.yml](docker-compose.yml) (PostgreSQL 16 on
-`127.0.0.1:55432`). Tests fail, rather than skip, when it is not reachable.
-
-```sh
-docker compose up -d --wait db
-```
-
-```sh
-pytest
-```
-
-To use another server, set `EDITION_READINESS_TEST_DSN` to the connection string of a
-role that may create databases and roles. The tests create and remove databases named
-`er_test_*` and a role named `er_test_limited`.
-
-```sh
-ruff check .
-```
-
-```sh
-docker compose down
-```
-
-### Optional: check against a real Community schema
-
-This check installs Community Edition 16 and 17 with the official Docker images,
-including the apps that bring in the Community modules declaring licence OEEL-1. It
-checks that such a database is reported as Community with no effort figure. It then
-creates manual customizations through the ORM, adds made-up Enterprise catalog entries,
-and compares the results with counts taken directly in SQL. It also runs the core inside
-an Odoo shell on `env.cr`. It takes several minutes and downloads the `odoo:16` and
-`odoo:17` images if you do not have them.
-
-```sh
-pytest -m slow
-```
 
 ## Known limitations
 
@@ -272,7 +189,7 @@ pytest -m slow
 - Only Enterprise applications get an effort line. A technical module with data adds
   none of its own; if it depends on no application, the report lists it for manual
   review.
-- With `--estimate-counts`, a database that was never analyzed has no statistics. The
+- With `--estimate-counts`, a database that was never analysed has no statistics. The
   report then says which tables hold data, without amounts, and the volume factor
   treats unknown amounts as zero.
 
@@ -296,7 +213,7 @@ pytest -m slow
 - Enterprise means `license = 'OEEL-1'`, with the exception below.
 - A few modules that are part of Community declare that licence. They are listed, with
   the evidence, in
-  [ce_license_exceptions.csv](edition_readiness/data/ce_license_exceptions.csv):
+  [ce_license_exceptions.csv](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/ce_license_exceptions.csv):
 
   | Module | Versions | Seen in |
   |---|---|---|
@@ -320,20 +237,20 @@ pytest -m slow
   shown that should be checked by hand.
 - A module is classified in this order: (1) licensed OEEL-1, unless listed above:
   Enterprise; (2) named in the list of the official Community source for the version
-  of `base`, [ce_modules.json](edition_readiness/data/ce_modules.json): Odoo Community,
-  whatever its author; (3) "Odoo S.A." in its author (also the default when a manifest
-  names no author): Odoo Community; (4) "Odoo Community Association (OCA)" in its author:
-  OCA; (5) licensed OPL-1: third party, proprietary; (6) anything else: custom or other.
-  Many official modules, mostly localisations, name another author (for example
-  `l10n_ar`, `l10n_de`): the list is what recognises them. Of the 517 and 612 modules,
-  76 and 64 name an author without "Odoo S.A.".
+  of `base`,
+  [ce_modules.json](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/ce_modules.json):
+  Odoo Community, whatever its author; (3) "Odoo S.A." in its author (also the default
+  when a manifest names no author): Odoo Community; (4) "Odoo Community Association (OCA)"
+  in its author: OCA; (5) licensed OPL-1: third party, proprietary; (6) anything else:
+  custom or other. Many official modules, mostly localisations, name another author (for
+  example `l10n_ar`, `l10n_de`): the list is what recognises them. Of the 517 and 612
+  modules, 76 and 64 name an author without "Odoo S.A.".
 - The list names every directory with a manifest under `addons/` and `odoo/addons/` of
   the two branches above (including a few modules that cannot be installed), with the
   branch, the commit and the date. It is read as data, never executed. Another version
   has no list: only the author is used, and the report says so. A custom module that
-  reuses an official name would be taken for an official one. To renew the list, make
-  sparse checkouts of the branches (the commands are in the header of
-  [tools/make_ce_modules.py](tools/make_ce_modules.py)) and run that script.
+  reuses an official name would be taken for an official one. The list is renewed with
+  `tools/make_ce_modules.py` (see CONTRIBUTING.md).
 - Models and fields are matched through the standard external identifiers
   (`model_<model>`, `field_<model>__<field>`) in the first schema of the search path.
 
@@ -343,51 +260,40 @@ pytest -m slow
 - Connection poolers that reject the `options` startup parameter (some PgBouncer
   setups) are not supported; connect to PostgreSQL directly.
 - The command line needs Python 3.10. The `core` and `report` packages are written for
-  Python 3.8; the test suite checks their syntax statically, and CI imports them on
-  3.8.
+  Python 3.8, so that they can run inside an Odoo module; the test suite checks their
+  syntax statically, and CI imports them on 3.8.
 
-This tool does not give legal advice and does not assess contract or licence terms.
+## As an Odoo module
 
-## Layout
+The same audit also exists as a free Odoo module, **Edition Readiness Report**
+(`edition_readiness_report`), for people who prefer to run it from the Odoo interface
+(Settings > Readiness Report). It lives on the branches `16.0` and `17.0` of this
+repository, and carries a copy of the same core. Its report is the same HTML file,
+downloaded from the scan record.
 
-| Path | Content |
-|---|---|
-| `edition_readiness/core/` | The audit. Standard library only; takes any DB-API cursor, including Odoo's `env.cr`. |
-| `edition_readiness/report/` | HTML and JSON rendering. Standard library only. |
-| `edition_readiness/cli.py` | Command line and the read-only connection. |
-| `edition_readiness/data/` | Mapping table, licence exceptions, official Community module list, effort weights, branding. |
-| `tools/` | Development helpers, not part of the package: `make_ce_modules.py` renews the official module list from checkouts; `check_mapping.py` checks the mapping table against GitHub. |
-| `tests/` | Tests, the demo database builder and the optional real-schema check. |
+## Development and contributions
 
-To embed the core elsewhere:
+Running the tests, building the demo database, renewing the data files and the layout
+of the repository are described in
+[CONTRIBUTING.md](https://github.com/erpwright/edition-readiness/blob/main/CONTRIBUTING.md).
+Changes are listed in
+[CHANGELOG.md](https://github.com/erpwright/edition-readiness/blob/main/CHANGELOG.md).
+Bugs and ideas: [GitHub issues](https://github.com/erpwright/edition-readiness/issues).
+To report a vulnerability, follow
+[SECURITY.md](https://github.com/erpwright/edition-readiness/blob/main/SECURITY.md)
+rather than opening a public issue.
 
-```python
-from edition_readiness.core import (
-    load_ce_modules,
-    load_license_exceptions,
-    load_mapping,
-    load_weights,
-    run_audit,
-)
+## About
 
-result = run_audit(
-    env.cr,
-    load_mapping(mapping_path),
-    load_weights(weights_path),
-    license_exceptions=load_license_exceptions(exceptions_path),  # required
-    ce_modules=load_ce_modules(ce_modules_path),  # required
-    isolate=lambda: env.cr.savepoint(flush=False),  # a timed-out count must not abort the rest
-)
-```
+Made by ERPwright. Website: <https://erpwright.com>. Contact:
+[hello@erpwright.com](mailto:hello@erpwright.com).
 
-A host that does not use autocommit must pass `isolate`. It is also responsible for the
-read-only guarantee and the statement timeout. `result.summary.effort_low_h` and
-`effort_high_h` are `None` when no Enterprise module is installed.
+## Licence
 
-## License
-
-LGPL-3.0-or-later. See [LICENSE](LICENSE), which supplements the GNU GPL version 3 in
-[LICENSE.GPL-3](LICENSE.GPL-3).
+LGPL-3.0-or-later. See
+[LICENSE](https://github.com/erpwright/edition-readiness/blob/main/LICENSE), which
+supplements the GNU GPL version 3 in
+[LICENSE.GPL-3](https://github.com/erpwright/edition-readiness/blob/main/LICENSE.GPL-3).
 
 Odoo is a trademark of Odoo S.A. This project is independent and is not affiliated with
 or endorsed by Odoo S.A.
