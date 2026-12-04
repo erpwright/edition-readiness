@@ -1,10 +1,14 @@
-Edition Readiness Report
-========================
+Enterprise to Community Scan
+============================
 
-Takes stock of an Odoo database: which installed modules are Community, Enterprise,
-OCA or other third party, which data sits in models that only an Enterprise module
-defines, which Studio and manual customisations exist, and which modules depend on
-Enterprise modules. Each scan is kept as a record with an HTML report and a JSON file.
+Technical name: ``edition_readiness_report``.
+
+A read-only check for anyone weighing a move from Enterprise to Community, or wanting to
+know what a database uses from Enterprise. It takes stock of an Odoo database: which
+installed modules are Community, Enterprise, OCA or other third party, which data sits
+in models that only an Enterprise module defines, which Studio and manual customisations
+exist, and which modules depend on Enterprise modules. Each scan is kept as a record with
+an HTML report and a JSON file.
 
 Usage
 -----
@@ -29,6 +33,9 @@ What the report contains
   the module and has not been reviewed yet;
 * an indicative range of hours from sample weights. It is not a quote. On a database
   without Enterprise modules it reads "Not applicable".
+
+The downloaded report is titled "Edition Readiness Report", like the report of the
+command line tool ``edition-readiness``.
 
 Access rights
 -------------

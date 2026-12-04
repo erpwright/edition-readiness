@@ -1,6 +1,6 @@
-# Edition Readiness Report, for Odoo 16
+# Enterprise to Community Scan, for Odoo 16
 
-This branch (`16.0`) holds the free Odoo module **Edition Readiness Report**
+This branch (`16.0`) holds the free Odoo module **Enterprise to Community Scan**
 (technical name `edition_readiness_report`). The module is the folder
 `edition_readiness_report/` at the root of the branch. Its twin for Odoo 17 is on the branch
 `17.0` of the same repository. The audit core that both share, and the command line tool

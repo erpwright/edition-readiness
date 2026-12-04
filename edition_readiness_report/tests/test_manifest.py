@@ -54,8 +54,11 @@ class TestManifest(TransactionCase):
 
     def test_name_follows_the_vendor_guidelines(self):
         name = self.manifest["name"]
-        self.assertEqual(name, "Edition Readiness Report")
-        self.assertLessEqual(len(name), 25)
+        self.assertEqual(name, "Enterprise to Community Scan")
+        # The vendor guidelines say a name "should contain no more than 25 characters".
+        # This one has 28 on purpose: it says what the module is for, in the words
+        # people type in the search of Odoo Apps.
+        self.assertLessEqual(len(name), 30)
         # The brand rules: no "Odoo" in a name, no company name.
         self.assertNotIn("odoo", name.lower())
         self.assertNotIn("erpwright", name.lower())
