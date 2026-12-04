@@ -2,8 +2,8 @@
     "name": "Edition Readiness Report",
     "version": "17.0.0.1.0",
     "summary": (
-        "Inventory installed modules by license, data in edition-specific models, "
-        "Studio customizations and dependencies"
+        "Inventory installed modules by licence, data in edition-specific models, "
+        "Studio customisations and dependencies"
     ),
     "author": "ERPwright",
     "website": "https://erpwright.com",
@@ -17,8 +17,8 @@
     "images": [
         "static/description/cover.png",
         "static/description/report_glance_screenshot.png",
-        "static/description/scan_form.png",
-        "static/description/scan_history.png",
+        "static/description/scan_form_screenshot.png",
+        "static/description/scan_history_screenshot.png",
     ],
     "application": False,
     "installable": True,

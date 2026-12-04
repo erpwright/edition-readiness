@@ -1,7 +1,7 @@
 # Edition Readiness Report
 
-A read-only inventory of an Odoo 17 database: installed modules by license, data held in
-edition-specific models, Studio customizations and dependencies. Each scan is kept as a
+A read-only inventory of an Odoo 17 database: installed modules by licence, data held in
+edition-specific models, Studio customisations and dependencies. Each scan is kept as a
 record with an HTML report and a JSON file.
 
 It depends on `base` only, so it installs on Community and on Enterprise. Free, LGPL-3,
@@ -29,7 +29,7 @@ deleting a record deletes its two files.
 - It writes one record per scan and two attachments (the HTML report and the JSON file).
 - It makes no network call, has no scheduled action, reads no configuration parameter and
   sends no data anywhere.
-- Only counts and catalog metadata (module names, model names, field names) reach the report.
+- Only counts and catalogue metadata (module names, model names, field names) reach the report.
   No record content is read.
 - The report is generated with the "minimal" branding of the audit core: one line naming the
   author, no link, no section of next steps.
@@ -38,7 +38,7 @@ deleting a record deletes its two files.
 
 At a glance (a short conclusion, four figures, one line per Enterprise application),
 three charts, the Enterprise applications with their Community and OCA options, the
-customizations at risk, the indicative effort and a technical appendix with every table.
+customisations at risk, the indicative effort and a technical appendix with every table.
 The JSON file follows `schema_version` 0.2 of the audit core.
 
 On a database without Enterprise modules the report says so, and the effort reads
@@ -50,7 +50,7 @@ On a database without Enterprise modules the report says so, and the effort read
 - A count that takes longer than 30 seconds is replaced by the planner's estimate and marked
   as such. The figures are then a lower bound.
 - The list of official Community modules and the list of Community modules that declare the
-  Enterprise license come from the Odoo source on the date shown in the report.
+  Enterprise licence come from the Odoo source on the date shown in the report.
 - The table of Community options (35 Enterprise modules) is a draft that has not been
   reviewed. Treat the options and the hours as a starting point for a review, not as a quote.
 - A custom module with the name of an official module is treated as official.

@@ -3,7 +3,7 @@ Edition Readiness Report
 
 Takes stock of an Odoo database: which installed modules are Community, Enterprise,
 OCA or other third party, which data sits in models that only an Enterprise module
-defines, which Studio and manual customizations exist, and which modules depend on
+defines, which Studio and manual customisations exist, and which modules depend on
 Enterprise modules. Each scan is kept as a record with an HTML report and a JSON file.
 
 Usage
@@ -20,10 +20,10 @@ its two files.
 What the report contains
 ------------------------
 
-* the installed modules by license and origin;
+* the installed modules by licence and origin;
 * for each Enterprise application, the records created by users, attachments, messages
   and fields with values in the models it defines (counts only, never record content);
-* the Studio and manual customizations, with risk flags;
+* the Studio and manual customisations, with risk flags;
 * the modules that depend on Enterprise modules;
 * Community and OCA options for Enterprise applications, from a table that ships with
   the module and has not been reviewed yet;
@@ -51,7 +51,7 @@ Limits
 * Counts that take longer than 30 seconds are replaced by the planner's estimate and
   marked as such. On a very large database, the figures are then a lower bound.
 * The list of Community modules and the list of Community modules that declare the
-  Enterprise license come from the Odoo source as of the date shown in the report.
+  Enterprise licence come from the Odoo source as of the date shown in the report.
 * The table of Community options is a draft. Treat the options and the hours as a
   starting point for a review, not as a plan or a quote.
 * Custom modules whose name equals the name of an official module are treated as

@@ -113,6 +113,20 @@ class TestManifest(TransactionCase):
         self.assertTrue(screenshots, "no image name ends in _screenshot")
         self.assertNotEqual(images[0], screenshots[0], "the cover comes first")
 
+    def test_every_screenshot_is_named_for_the_store(self):
+        """Odoo Apps shows the first image whose name ends in _screenshot as the big one."""
+        folder = os.path.join(MODULE_DIR, "static", "description")
+        screenshots = sorted(
+            name
+            for name in os.listdir(folder)
+            if name.endswith(".png") and name not in ("icon.png", "cover.png")
+        )
+        self.assertTrue(screenshots)
+        listed = [os.path.basename(path) for path in self.manifest["images"]]
+        for name in screenshots:
+            self.assertTrue(name.endswith("_screenshot.png"), name)
+            self.assertIn(name, listed)
+
     def test_files_of_the_module_page_exist(self):
         for path in ("README.md", "doc/index.rst", "static/description/index.html"):
             self.assertTrue(os.path.isfile(os.path.join(MODULE_DIR, path)), path)

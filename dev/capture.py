@@ -285,14 +285,14 @@ def command_shots(args):
         browser.go(
             args.url + "/web#action=" + action, "document.querySelector('.o_list_view .o_data_row')"
         )
-        browser.shot(os.path.join(out, "scan_history.png"))
+        browser.shot(os.path.join(out, "scan_history_screenshot.png"))
 
         browser.size(1280, 860)
         browser.go(
             "%s/web#id=%d&model=edition.readiness.run&view_type=form" % (args.url, latest["id"]),
             "document.querySelector('.o_form_view .o_form_sheet')",
         )
-        browser.shot(os.path.join(out, "scan_form.png"))
+        browser.shot(os.path.join(out, "scan_form_screenshot.png"))
 
         # Odoo serves an HTML attachment with a policy that drops its styles, so the report is
         # taken as a download, as a user gets it, and opened from the disk.
