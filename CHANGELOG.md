@@ -41,7 +41,7 @@ while the major number is 0, any release may change behaviour or the format of t
 - `tools/make_ce_modules.py --merge` adds versions to the existing list and keeps the
   others as they are.
 
-## 0.1.0 — 2026-12-06
+## 0.1.0 — 2026-12-07
 
 First release.
 
