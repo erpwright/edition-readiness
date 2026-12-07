@@ -25,6 +25,8 @@ DATA_FILES = {
     "ee_ce_map.csv",
     "effort_weights.json",
     "branding.json",
+    "oca_modules.json",
+    "openupgrade_renames.json",
 }
 
 pytestmark = pytest.mark.skipif(

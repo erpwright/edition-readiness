@@ -1,0 +1,404 @@
+{
+  "status": "ready",
+  "source": "16.0",
+  "target": "17.0",
+  "requested_target": "",
+  "steps": [
+    "17.0"
+  ],
+  "notes": [],
+  "sources": {
+    "community": {
+      "source": "https://github.com/odoo/odoo",
+      "versions": [
+        {
+          "version": "16.0",
+          "branch": "16.0",
+          "commit": "57d348c517cbe1533f536cd4e55370d17bf35dcd",
+          "fetched": "2026-12-04",
+          "modules": 517
+        },
+        {
+          "version": "17.0",
+          "branch": "17.0",
+          "commit": "111c157ca30563e0b3404a3f0a2a00304a832376",
+          "fetched": "2026-12-04",
+          "modules": 612
+        }
+      ]
+    },
+    "oca": {
+      "source": "https://example.test/oca",
+      "versions": [
+        {
+          "version": "17.0",
+          "branch": "17.0",
+          "fetched": "2026-01-01",
+          "repositories": 2,
+          "modules": 2
+        }
+      ]
+    },
+    "openupgrade": {
+      "source": "https://example.test/openupgrade",
+      "versions": [
+        {
+          "version": "17.0",
+          "branch": "17.0",
+          "commit": "0123456789abcdef0123456789abcdef01234567",
+          "commit_date": "2026-01-01T00:00:00+00:00",
+          "fetched": "2026-01-01",
+          "renamed": 1,
+          "merged": 0
+        }
+      ]
+    }
+  },
+  "summary": {
+    "installed_modules": 24,
+    "enterprise_modules": 11,
+    "classified_modules": 13,
+    "by_group": {
+      "core": 8,
+      "renamed": 1,
+      "merged": 0,
+      "removed": 0,
+      "oca_available": 1,
+      "oca_missing": 0,
+      "port": 3,
+      "enterprise": 11
+    },
+    "needing_attention": 5,
+    "needing_port": 4,
+    "effort_low_h": 28.5,
+    "effort_high_h": 130.0
+  },
+  "modules": [
+    {
+      "module": "account",
+      "title": "Invoicing",
+      "origin": "odoo_community",
+      "group": "core",
+      "target_module": "account",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "core",
+      "note": ""
+    },
+    {
+      "module": "base",
+      "title": "Base",
+      "origin": "odoo_community",
+      "group": "core",
+      "target_module": "base",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "core",
+      "note": ""
+    },
+    {
+      "module": "l10n_it_edi_website_sale",
+      "title": "Demo Italian Checkout",
+      "origin": "odoo_community",
+      "group": "core",
+      "target_module": "l10n_it_edi_website_sale",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "core",
+      "note": ""
+    },
+    {
+      "module": "mail",
+      "title": "Discuss",
+      "origin": "odoo_community",
+      "group": "core",
+      "target_module": "mail",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "core",
+      "note": ""
+    },
+    {
+      "module": "project",
+      "title": "Project",
+      "origin": "odoo_community",
+      "group": "core",
+      "target_module": "project",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "core",
+      "note": ""
+    },
+    {
+      "module": "sale",
+      "title": "Sales",
+      "origin": "odoo_community",
+      "group": "core",
+      "target_module": "sale",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "core",
+      "note": ""
+    },
+    {
+      "module": "stock",
+      "title": "Inventory",
+      "origin": "odoo_community",
+      "group": "core",
+      "target_module": "stock",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "core",
+      "note": ""
+    },
+    {
+      "module": "web",
+      "title": "Web",
+      "origin": "odoo_community",
+      "group": "core",
+      "target_module": "web",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "core",
+      "note": ""
+    },
+    {
+      "module": "demo_partner_codes",
+      "title": "Codes partenaires de d\u00e9monstration",
+      "origin": "custom_or_other",
+      "group": "renamed",
+      "target_module": "demo_partner_ref",
+      "steps": [
+        {
+          "version": "17.0",
+          "change": "renamed",
+          "to": "demo_partner_ref"
+        }
+      ],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "port",
+      "note": "Renamed to demo_partner_ref by 17.0 (OpenUpgrade), which was not found in core or on OCA for 17.0."
+    },
+    {
+      "module": "web_responsive",
+      "title": "Web Responsive",
+      "origin": "oca",
+      "group": "oca_available",
+      "target_module": "web_responsive",
+      "steps": [],
+      "oca_repositories": [
+        "web"
+      ],
+      "source_oca_repositories": [],
+      "effort_group": "oca_available",
+      "note": "On OCA/web for 17.0."
+    },
+    {
+      "module": "demo_connector_pro",
+      "title": "Demo Connector Pro",
+      "origin": "third_party_proprietary",
+      "group": "port",
+      "target_module": "demo_connector_pro",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "port",
+      "note": "Found in neither core nor OCA. A proprietary third-party module: ask its publisher whether a version for 17.0 exists."
+    },
+    {
+      "module": "demo_helpdesk_extra",
+      "title": "Demo Helpdesk Extra",
+      "origin": "custom_or_other",
+      "group": "port",
+      "target_module": "demo_helpdesk_extra",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "port",
+      "note": "Found in neither core nor OCA for 17.0: it has to be ported."
+    },
+    {
+      "module": "demo_reporting",
+      "title": "Demo Reporting",
+      "origin": "custom_or_other",
+      "group": "port",
+      "target_module": "demo_reporting",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "port",
+      "note": "Found in neither core nor OCA for 17.0: it has to be ported."
+    },
+    {
+      "module": "account_accountant",
+      "title": "Demo Accounting",
+      "origin": "enterprise",
+      "group": "enterprise",
+      "target_module": "",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "",
+      "note": "Enterprise module: see the Enterprise sections of this report."
+    },
+    {
+      "module": "account_reports",
+      "title": "Demo Accounting Reports",
+      "origin": "enterprise",
+      "group": "enterprise",
+      "target_module": "",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "",
+      "note": "Enterprise module: see the Enterprise sections of this report."
+    },
+    {
+      "module": "documents",
+      "title": "Demo Documents",
+      "origin": "enterprise",
+      "group": "enterprise",
+      "target_module": "",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "",
+      "note": "Enterprise module: see the Enterprise sections of this report."
+    },
+    {
+      "module": "documents_account",
+      "title": "Demo Documents - Accounting",
+      "origin": "enterprise",
+      "group": "enterprise",
+      "target_module": "",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "",
+      "note": "Enterprise module: see the Enterprise sections of this report."
+    },
+    {
+      "module": "helpdesk",
+      "title": "Demo Helpdesk",
+      "origin": "enterprise",
+      "group": "enterprise",
+      "target_module": "",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "",
+      "note": "Enterprise module: see the Enterprise sections of this report."
+    },
+    {
+      "module": "helpdesk_sale_subscription",
+      "title": "Demo Helpdesk - Subscriptions",
+      "origin": "enterprise",
+      "group": "enterprise",
+      "target_module": "",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "",
+      "note": "Enterprise module: see the Enterprise sections of this report."
+    },
+    {
+      "module": "sale_subscription",
+      "title": "Demo Subscriptions",
+      "origin": "enterprise",
+      "group": "enterprise",
+      "target_module": "",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "",
+      "note": "Enterprise module: see the Enterprise sections of this report."
+    },
+    {
+      "module": "stock_barcode",
+      "title": "Demo Barcode",
+      "origin": "enterprise",
+      "group": "enterprise",
+      "target_module": "",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "",
+      "note": "Enterprise module: see the Enterprise sections of this report."
+    },
+    {
+      "module": "web_enterprise",
+      "title": "Demo Enterprise Theme",
+      "origin": "enterprise",
+      "group": "enterprise",
+      "target_module": "",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "",
+      "note": "Enterprise module: see the Enterprise sections of this report."
+    },
+    {
+      "module": "web_gantt",
+      "title": "Demo Gantt View",
+      "origin": "enterprise",
+      "group": "enterprise",
+      "target_module": "",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "",
+      "note": "Enterprise module: see the Enterprise sections of this report."
+    },
+    {
+      "module": "web_studio",
+      "title": "Demo Studio",
+      "origin": "enterprise",
+      "group": "enterprise",
+      "target_module": "",
+      "steps": [],
+      "oca_repositories": [],
+      "source_oca_repositories": [],
+      "effort_group": "",
+      "note": "Enterprise module: see the Enterprise sections of this report."
+    }
+  ],
+  "effort": {
+    "applicable": true,
+    "note": "Leaves out the 11 Enterprise modules: see the Enterprise estimate.",
+    "lines": [
+      {
+        "category": "fixed",
+        "item": "Fixed part",
+        "basis": "12\u201332 h \u00d7 1 version step: staging environment, migration run, regression check and cut-over",
+        "low_h": 12,
+        "high_h": 32
+      },
+      {
+        "category": "upgrade_modules",
+        "item": "Upgrade: modules to take from OCA",
+        "basis": "1 \u00d7 0.5\u20132 h",
+        "low_h": 0.5,
+        "high_h": 2.0
+      },
+      {
+        "category": "upgrade_modules",
+        "item": "Upgrade: custom and third-party modules to port",
+        "basis": "4 \u00d7 4\u201324 h",
+        "low_h": 16.0,
+        "high_h": 96.0
+      }
+    ],
+    "total_low_h": 28.5,
+    "total_high_h": 130.0,
+    "disclaimer": "Indicative estimate of the work to port and check modules for the target version. Sample weights, not calibrated: a manual review is needed, and fixed price is set after the audit."
+  }
+}

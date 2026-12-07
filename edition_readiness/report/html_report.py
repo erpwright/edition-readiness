@@ -29,6 +29,10 @@ from .markup import (
     table,
 )
 from .style import CSS
+from .upgrade_report import GLOSSARY as UPGRADE_GLOSSARY
+from .upgrade_report import LIMITATIONS as UPGRADE_LIMITATIONS
+from .upgrade_report import METHOD as UPGRADE_METHOD
+from .upgrade_report import upgrade_details, upgrade_glance, upgrade_section
 from .verdict import verdict_html
 
 BRANDING_MODES = ("full", "minimal", "none")
@@ -430,6 +434,7 @@ def _scan_notes(document):
 def _glance(document):
     summary = document["summary"]
     parts = [verdict_html(document), _scan_notes(document), _cards(document)]
+    parts.append(upgrade_glance(document))
     if document["overview"]["edition"] == "community":
         parts.append(
             Raw(
@@ -1009,6 +1014,9 @@ def _method(document):
         "record, any value that is not NULL) is shown next to it.",
         "The data volume factor of an application uses its user records in the removed models.",
     ]
+    upgrade_ran = upgrade_details(document) is not None
+    if upgrade_ran:
+        method += UPGRADE_METHOD
     if document["options"].get("estimate_counts"):
         method.append(
             "This scan was run with estimated counts: figures marked “estimate” come from "
@@ -1033,6 +1041,8 @@ def _method(document):
         "suggested module exists and fits your version before relying on it.",
         "This report is not legal advice and does not assess contract or licence terms.",
     ]
+    if upgrade_ran:
+        limitations[-1:-1] = UPGRADE_LIMITATIONS
     return [
         Raw("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(item) for item in method)),
         Raw("<h4>Limitations</h4>"),
@@ -1095,11 +1105,14 @@ _GLOSSARY = (
 )
 
 
-def _glossary():
+def _glossary(document):
+    entries = _GLOSSARY
+    if upgrade_details(document) is not None:
+        entries = entries + UPGRADE_GLOSSARY
     return [
         Raw(
             '<dl class="glossary">%s</dl>'
-            % "".join("<dt>%s</dt><dd>%s</dd>" % (esc(term), esc(text)) for term, text in _GLOSSARY)
+            % "".join("<dt>%s</dt><dd>%s</dd>" % (esc(term), esc(text)) for term, text in entries)
         )
     ]
 
@@ -1112,8 +1125,9 @@ def _appendix(document):
         ("removed-fields", "Fields removed with Enterprise", _removed_fields(document)),
         ("studio", "Studio and manual customizations", _studio(document)),
         ("oeel", "OEEL-1 modules treated as Community", _reclassified(document)),
+        ("upgrade-data", "Upgrade data", upgrade_details(document)),
         ("method", "Method, assumptions and limitations", _method(document)),
-        ("glossary", "Glossary", _glossary()),
+        ("glossary", "Glossary", _glossary(document)),
     ]
     blocks = [block for block in blocks if block[2]]
     index = "".join('<li><a href="#%s">%s</a></li>' % (a, esc(t)) for a, t, _body in blocks)
@@ -1185,6 +1199,7 @@ def render_html(document, branding_mode="full", branding=None):
         ("applications", "Enterprise applications and Community options", _applications(document)),
         ("risks", "Customizations at risk", _risks(document)),
         ("effort", "Effort estimate", _effort(document)),
+        ("upgrade", "Upgrade readiness", upgrade_section(document)),
         ("appendix", "Technical appendix", _appendix(document)),
     ]
     if branding_mode == "full" and brand:

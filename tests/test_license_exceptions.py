@@ -306,7 +306,10 @@ def _cli(*arguments):
 
 
 def test_command_line_on_a_community_database(version, community_dsns, tmp_path):
-    completed = _cli("--dsn", community_dsns[version], "--json", str(tmp_path / "r.json"))
+    # The upgrade part has estimate of its own (see test_upgrade.py); this is about the edition.
+    completed = _cli(
+        "--dsn", community_dsns[version], "--json", str(tmp_path / "r.json"), "--no-upgrade"
+    )
     assert completed.returncode == 0, completed.stderr
     assert "edition: community" in completed.stdout
     assert "Effort estimate: not applicable" in completed.stdout

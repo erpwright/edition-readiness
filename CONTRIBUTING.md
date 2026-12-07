@@ -128,7 +128,39 @@ tests.
 - **The list of official Community modules**, `ce_modules.json`. Renew it with
   `tools/make_ce_modules.py` before each release and when a version is added. To renew
   it, make sparse checkouts of the upstream branches (the commands are in the header of
-  that script) and run it.
+  that script) and run it. With `--merge`, only the versions given on the command line
+  are renewed and the others stay as they are.
+- **The lists behind upgrade readiness**, `oca_modules.json` and
+  `openupgrade_renames.json`. Both are built by `tools/make_upgrade_data.py` from public
+  GitHub sources, through the GitHub CLI (`gh`, logged in with `gh auth login`): it
+  needs the network, which the tool itself never does, and it is not part of the package.
+  It reads every manifest with `ast.literal_eval` and `apriori.py` with `ast.parse`,
+  never imports or runs anything, and keeps names only.
+
+  ```sh
+  python -I tools/make_upgrade_data.py oca --version 18.0 --version 19.0 --merge
+  ```
+
+  ```sh
+  python -I tools/make_upgrade_data.py openupgrade --version 18.0 --version 19.0 --merge
+  ```
+
+  `oca` lists, for each version and each repository of the GitHub organisation OCA that
+  has the branch, the commit of the branch and the modules whose manifest does not set
+  `installable` to a false value (archived repositories, OCB and OpenUpgrade are skipped).
+  A whole version takes a few minutes and a few dozen GraphQL requests. `openupgrade`
+  records `renamed_modules` and `merged_modules` of `openupgrade_scripts/apriori.py` for
+  each version, with the commit and its date. Without `--version` all the default
+  versions are renewed (OCA 16.0 to 20.0, OpenUpgrade 17.0 to 20.0); `--merge` keeps the
+  versions of the file that are not named; `--fetched` sets the date written to the file
+  and `--out` the file. Each version records its branch, its commits and the date it was
+  read. Renew them before a release, and when a version is added: also add the official
+  modules of that version with `tools/make_ce_modules.py`, because the upgrade part
+  offers a target only when the three files cover it.
+- **Weights for upgrade readiness** are in `effort_weights.json`, under
+  `upgrade_fixed_hours`, `upgrade_module_hours` and `upgrade_extra_version_factor`. The
+  three keys come together: a file with one or two of them is refused, and a file with
+  none turns the upgrade estimate off. The other keys are unchanged.
 - **Licence exceptions**, `ce_license_exceptions.csv`. A Community module that declares
   OEEL-1 is added only with evidence (image build or upstream commit).
 
@@ -139,8 +171,8 @@ tests.
 | `edition_readiness/core/` | The audit. Standard library only; takes any DB-API cursor, including Odoo's `env.cr`. |
 | `edition_readiness/report/` | HTML and JSON rendering. Standard library only. |
 | `edition_readiness/cli.py` | Command line and the read-only connection. |
-| `edition_readiness/data/` | Mapping table, licence exceptions, official Community module list, effort weights, branding. |
-| `tools/` | Development helpers, not part of the package: `make_ce_modules.py` renews the official module list from checkouts; `check_mapping.py` checks the mapping table against GitHub; `sync_core.py` copies the core into the Odoo module branches; `check_dist.py` checks what the wheel and the source distribution contain. |
+| `edition_readiness/data/` | Mapping table, licence exceptions, official Community module list, OCA module list, OpenUpgrade renames, effort weights, branding. |
+| `tools/` | Development helpers, not part of the package: `make_ce_modules.py` renews the official module list from checkouts; `make_upgrade_data.py` renews the OCA module list and the OpenUpgrade renames from GitHub; `check_mapping.py` checks the mapping table against GitHub; `sync_core.py` copies the core into the Odoo module branches; `check_dist.py` checks what the wheel and the source distribution contain. |
 | `tests/` | Tests, the demo database builder and the optional real-schema check. |
 
 `core/` and `report/` must stay compatible with Python 3.8, because they are embedded in
@@ -150,9 +182,12 @@ To embed the core elsewhere:
 
 ```python
 from edition_readiness.core import (
+    UpgradeData,
     load_ce_modules,
     load_license_exceptions,
     load_mapping,
+    load_oca_modules,
+    load_openupgrade_renames,
     load_weights,
     run_audit,
 )
@@ -164,12 +199,17 @@ result = run_audit(
     license_exceptions=load_license_exceptions(exceptions_path),  # required
     ce_modules=load_ce_modules(ce_modules_path),  # required
     isolate=lambda: env.cr.savepoint(flush=False),  # a timed-out count must not abort the rest
+    upgrade_data=UpgradeData(load_oca_modules(oca_path), load_openupgrade_renames(renames_path)),
+    target="18.0",  # optional: the default is the next major version
 )
 ```
 
 A host that does not use autocommit must pass `isolate`. It is also responsible for the
 read-only guarantee and the statement timeout. `result.summary.effort_low_h` and
-`effort_high_h` are `None` when no Enterprise module is installed.
+`effort_high_h` are `None` when no Enterprise module is installed. Without `upgrade_data`
+the upgrade part is not run (`result.upgrade.status` is `"not_run"`); an explicit
+`target` that is not later than the version of the database, or that the data do not
+cover, raises `AuditError` early, before the counting starts.
 
 ## The Odoo module
 
@@ -188,7 +228,8 @@ python tools/sync_core.py <path of a checkout of the module branch> --check
 For the maintainers. A release is a tag `vX.Y.Z` that matches `__version__` in
 `edition_readiness/__init__.py`.
 
-1. Renew `ce_modules.json`; run `tools/check_mapping.py`; run the tests.
+1. Renew `ce_modules.json`, `oca_modules.json` and `openupgrade_renames.json`; run
+   `tools/check_mapping.py`; run the tests.
 2. In [CHANGELOG.md](CHANGELOG.md), give the version its date.
 3. Build and check the files without uploading them:
 

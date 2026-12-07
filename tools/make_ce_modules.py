@@ -16,6 +16,11 @@ Then, with one checkout per version:
 
 Modules whose manifest declares licence OEEL-1 are listed on standard error: compare
 them with edition_readiness/data/ce_license_exceptions.csv.
+
+To add a version and keep the others as they are (same commit, same date), give only the
+new ones and add ``--merge``:
+
+    python -I tools/make_ce_modules.py --merge --version 18.0=../odoo-18.0
 """
 
 import argparse
@@ -61,8 +66,14 @@ def iso_date(text):
     return text[:-1] + "+00:00" if text.endswith("Z") else text
 
 
-def build(versions, fetched):
-    result = {}
+def series_key(series):
+    """Sort key for ``"17.0"``: numeric, so that ``"9.0"`` comes before ``"10.0"``."""
+    return tuple(int(part) for part in series.split("."))
+
+
+def build(versions, fetched, existing=None):
+    """The document for ``versions``; entries of ``existing`` for other versions are kept."""
+    result = dict(((existing or {}).get("versions")) or {})
     for series, directory in versions:
         names, licensed = read_checkout(directory)
         print(
@@ -79,7 +90,7 @@ def build(versions, fetched):
     return {
         "source": SOURCE,
         "directories": ["%s/<module>/__manifest__.py" % root for root in ROOTS],
-        "versions": result,
+        "versions": {series: result[series] for series in sorted(result, key=series_key)},
     }
 
 
@@ -94,6 +105,11 @@ def main():
     )
     parser.add_argument("--fetched", default=datetime.date.today().isoformat())
     parser.add_argument(
+        "--merge",
+        action="store_true",
+        help="keep the versions of the existing file that are not given with --version",
+    )
+    parser.add_argument(
         "--out",
         default=os.path.join(
             os.path.dirname(os.path.abspath(__file__)),
@@ -105,7 +121,11 @@ def main():
     )
     arguments = parser.parse_args()
     versions = [tuple(item.split("=", 1)) for item in arguments.version]
-    document = build(versions, arguments.fetched)
+    existing = None
+    if arguments.merge:
+        with open(arguments.out, encoding="utf-8") as handle:
+            existing = json.load(handle)
+    document = build(versions, arguments.fetched, existing)
     with open(arguments.out, "w", encoding="utf-8", newline="\n") as handle:
         json.dump(document, handle, indent=1, ensure_ascii=False)
         handle.write("\n")

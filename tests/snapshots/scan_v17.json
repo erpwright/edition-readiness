@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.2",
+  "schema_version": "0.3",
   "generated_at": "<generated_at>",
   "tool_name": "edition-readiness",
   "tool_version": "<tool_version>",
@@ -1629,5 +1629,19 @@
   "warnings": [],
   "options": {
     "estimate_counts": false
+  },
+  "upgrade": {
+    "status": "not_run",
+    "source": "17.0",
+    "target": "",
+    "requested_target": "",
+    "steps": [],
+    "notes": [
+      "The upgrade part was not run: no upgrade data was given."
+    ],
+    "sources": {},
+    "summary": {},
+    "modules": [],
+    "effort": {}
   }
 }

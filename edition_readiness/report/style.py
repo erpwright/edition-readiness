@@ -57,6 +57,7 @@ nav.toc a:hover { text-decoration: underline; }
 .notice p { margin: 2px 0; }
 .key { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
 .key p { margin: 3px 0; }
+.upgrade-glance { margin: 0 0 18px; padding: 10px 14px; background: var(--soft); border: 1px solid var(--line-soft); border-radius: 8px; line-height: 1.55; }
 .empty-note { margin: 14px 0; padding: 12px 16px; border: 1px dashed var(--line); border-radius: 8px; color: var(--ink2); }
 
 /* Tables */
@@ -159,13 +160,13 @@ footer { margin-top: 44px; padding-top: 12px; border-top: 1px solid var(--line);
   th, td { padding: 3px 5px; }
   table.strip td { padding: 4px 5px; }
   thead { display: table-header-group; }
-  tr, .card, .notice, .verdict, figure.chart, dl.glossary dt { break-inside: avoid; }
+  tr, .card, .notice, .verdict, .upgrade-glance, figure.chart, dl.glossary dt { break-inside: avoid; }
   figure.chart { margin: 10pt 0; padding: 8pt 10pt 4pt; }
   .chart-grid { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .chart-wide .chart-svg { max-width: 100%; }
   .legend-wide { font-size: 9pt; }
   footer { margin-top: 16pt; break-before: avoid; }
-  .verdict, .card, .notice, th, tr.total td, .badge, .chip, .bar, .bar > span, .swatch, .empty-note,
+  .verdict, .card, .notice, .upgrade-glance, th, tr.total td, .badge, .chip, .bar, .bar > span, .swatch, .empty-note,
   .chart-svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 """

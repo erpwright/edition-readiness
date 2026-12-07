@@ -4,7 +4,7 @@ An edition and upgrade readiness report for Odoo 16 and 17 databases. It runs on
 machine, connects to PostgreSQL **read-only**, and writes one self-contained HTML file
 and a JSON file. Nothing leaves your machine.
 
-It answers six questions:
+It answers seven questions:
 
 1. Which Enterprise modules are in use, and which of them are applications rather than
    technical or bridge modules?
@@ -15,6 +15,9 @@ It answers six questions:
 5. What has Studio customised, and which of those items are at risk?
 6. Which Community (core or OCA) options exist, what is missing, and roughly how many
    hours of work is it?
+7. If the database moved to a later version, which modules come along under the same name,
+   which were renamed or merged, which are on OCA for that version, and which have to be
+   ported, and roughly how many hours of work is that?
 
 The report is meant for the person who has to decide: renew, upgrade, or move to
 Community. It does not give legal advice and does not assess contract or licence terms.
@@ -122,7 +125,7 @@ variables apply.
 | Option | Meaning |
 |---|---|
 | `--out FILE.html` | HTML report. One file, no script, nothing loaded from outside: opens offline, works on a phone, prints to PDF on A4 portrait with the "At a glance" page first. |
-| `--json FILE.json` | The same data as JSON (`schema_version` `0.2`). At least one of `--out` and `--json` is required. |
+| `--json FILE.json` | The same data as JSON (`schema_version` `0.3`). At least one of `--out` and `--json` is required. |
 | `--title TEXT` | Report title. |
 | `--branding full\|minimal\|none` | `full` (default) adds a brand line and a "Next steps" section with the website and the contact e-mail address from `branding.json`; `minimal` keeps one author line, with no website and no address; `none` shows no brand. The look is the same in all three. Only the report is affected: the tool itself never contacts anyone. |
 | `--timeout SECONDS` | Statement timeout, 60 by default. A row or value count that exceeds it falls back to the planner estimate and is marked as such. Attachment and message counts that exceed it are reported as unknown. |
@@ -131,22 +134,53 @@ variables apply.
 | `--weights FILE.json` | Replaces the effort weights. Same keys as [effort_weights.json](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/effort_weights.json). |
 | `--ce-modules FILE.json` | Replaces the list of modules of the official Community source (see "Detection rules" below). Same layout as [ce_modules.json](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/ce_modules.json). A file with `{"versions": {}}` recognises nothing, so only the author counts. |
 | `--license-exceptions FILE.csv` | Replaces the list of Community modules that declare licence OEEL-1 (see "Detection rules" below). Same columns as [ce_license_exceptions.csv](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/ce_license_exceptions.csv). A file with only the header turns the list off. |
+| `--target VERSION` | The version to check the upgrade against, for example `18.0` or `18`. Default: the next major version of the database. It must be later than the version of the database and covered by the data (see "Upgrade readiness" below); otherwise the scan stops with a message and writes nothing. Not allowed with `--no-upgrade`. |
+| `--no-upgrade` | Leave the upgrade readiness part out of the report and the JSON. |
+| `--oca-modules FILE.json` | Replaces the list of OCA modules. Same layout as [oca_modules.json](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/oca_modules.json). A file with `{"versions": {}}` finds no OCA module, and the upgrade part then says that its data do not cover the upgrade. |
+| `--openupgrade-renames FILE.json` | Replaces the list of renamed and merged modules. Same layout as [openupgrade_renames.json](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/openupgrade_renames.json). |
 
 Exit status: 0 on success, 1 if the scan failed, 2 for a command-line mistake.
 
 **Reading the report.** The first page, "At a glance", is meant for the person who
 decides: a short conclusion, four figures, and one row per Enterprise application with
 its data volume, how much of it a Community or OCA option covers ("coverage") and how
-much data would have to move ("data migration"). Charts, the applications with their
-options, the customisations at risk and the effort table follow. The technical appendix
+much data would have to move ("data migration"), and one line on the upgrade to the next
+version. Charts, the applications with their
+options, the customisations at risk, the effort table and the "Upgrade readiness" section
+follow. The technical appendix
 holds everything behind the figures, with a glossary. A database without Enterprise
 modules gets a shorter report: the empty Enterprise sections are left out. The report
 holds names of modules, models and fields, and counts; never record content.
 
 **The effort figures are indicative.** The built-in weights and the mapping table are
 sample values; every built-in mapping row is still a draft (`reviewed=no`). Without any
-Enterprise module the report shows no hours at all: the estimate is "not applicable",
-and the JSON totals are `null`.
+Enterprise module the report shows no hours for the move from Enterprise: that estimate
+is "not applicable", and its JSON totals are `null`. The upgrade estimate is separate and
+is still shown.
+
+**Upgrade readiness.** After the edition part, the report sorts every installed module
+by what would happen to it on the target version (`--target`; by default the next major
+version, up to 20.0 where the data cover it). The sorting uses only module names. In
+this order:
+
+1. Enterprise modules are not sorted here: the Enterprise sections cover them.
+2. A module that OpenUpgrade records as **renamed** or **merged** on a version on the way
+   is followed to its new name. That module is then looked up as below.
+3. A module that is in the official Community source of the target version is **core
+   Community**: nothing to port.
+4. A module that was official on the version of the database and is not on the target
+   is **dropped from core**; if an OCA module of that name is on the target branch, the
+   report says so.
+5. A module of that name on an OCA branch for the target version is **on OCA**.
+6. An OCA module that is on no OCA branch for the target is **OCA, not on the target**.
+7. Anything else is custom or third-party code that **has to be ported**.
+
+Each group has an hours range in the effort table, from the new keys of
+`effort_weights.json` (a fixed part for each version step, and hours for each module of
+a group; with more than one step, the work on code grows by half for each extra step).
+The weights are sample values, like the others: an indication, not a quote.
+
+The JSON has a matching `upgrade` block, and `--no-upgrade` leaves both out.
 
 **The mapping table** ([ee_ce_map.csv](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/ee_ce_map.csv))
 covers 35 Enterprise modules on 16.0 and 17.0 (45 rows; one row can serve both versions).
@@ -254,9 +288,50 @@ unreviewed row carries a "Draft mapping" notice, once.
 - Models and fields are matched through the standard external identifiers
   (`model_<model>`, `field_<model>__<field>`) in the first schema of the search path.
 
+**Upgrade readiness: data and limits**
+
+- The data are bundled, so the scan needs no network. They hold names only, read from
+  public sources on 2026-12-05 (the first two files also hold the commits of the
+  branches, and each file keeps the date it was read):
+  - The official Community modules of 18.0, 19.0 and 20.0 were added to
+    [ce_modules.json](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/ce_modules.json)
+    (odoo/odoo): 660, 672 and 670 modules at commits `d84562d`, `2f613be` and `714d414`.
+  - [oca_modules.json](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/oca_modules.json):
+    the modules of the repositories of the GitHub organisation OCA that have a branch
+    for the version and whose manifest does not set `installable` to false. Archived
+    repositories, OCB and OpenUpgrade are skipped. 16.0: 3,176 modules in 142
+    repositories; 17.0: 2,014 in 129; 18.0: 3,202 in 160; 19.0: 1,663 in 132; 20.0: 275
+    in 61. The commit of each branch is in the file.
+  - [openupgrade_renames.json](https://github.com/erpwright/edition-readiness/blob/main/edition_readiness/data/openupgrade_renames.json):
+    `renamed_modules` and `merged_modules` of `openupgrade_scripts/apriori.py` on the
+    branches 17.0 to 20.0 of OCA/OpenUpgrade (commits `44cbee4`, `db36d52`, `c19badc`
+    and `bd7c12a`): each branch records the changes made when migrating to that version
+    from the one before.
+  - All of it is read as data and never executed. The files are renewed with
+    `tools/make_ce_modules.py` and `tools/make_upgrade_data.py` (see CONTRIBUTING.md).
+- The match is by technical name only. A custom module with the name of a core or OCA
+  module is taken for it (the report lists the ones that are not official on the source
+  version but are on the target). A module that is listed may still not work on the
+  target version, or not do what your module does. Custom code is not read.
+- "On OCA" means that a module of that name is on the branch with an installable
+  manifest. It says nothing about its quality or its tests. Branches change daily; the
+  lists are a snapshot.
+- OpenUpgrade records renames and merges. This report does not say whether OpenUpgrade
+  migrates the data of a module, nor whether a script exists for every step.
+- The OCA branch for a recent version holds far fewer modules than the one before, so
+  "OCA, not on the target" is then inflated. The report adds a note when the target
+  branch holds less than half of the modules of the source branch (20.0 at the date above).
+- A target is only offered when the data cover the whole way: the official modules and
+  the OCA modules of the target, and the OpenUpgrade changes for every version up to it.
+  The built-in data cover the upgrade of a 16.0 database to every version up to 20.0,
+  of a 17.0 database to 18.0, 19.0 and 20.0, and so on from each later version.
+- The hours are estimates from sample weights, as above. They cover the module work
+  only: no testing, data migration, training or project management.
+
 **Compatibility**
 
-- Tested on versions 16.0 and 17.0 only. Other versions are scanned with a warning.
+- Tested on versions 16.0 and 17.0 only. Other versions are scanned with a warning; the
+  upgrade part is shown for them when the data cover the way to the target.
 - Connection poolers that reject the `options` startup parameter (some PgBouncer
   setups) are not supported; connect to PostgreSQL directly.
 - The command line needs Python 3.10. The `core` and `report` packages are written for

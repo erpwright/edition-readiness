@@ -25,10 +25,12 @@ DATA_FILES = (
     "ce_modules.json",
     "ee_ce_map.csv",
     "effort_weights.json",
+    "oca_modules.json",
+    "openupgrade_renames.json",
 )
 LICENCES = ("LICENSE", "LICENSE.GPL-3")
-# The largest file a release should carry (the list of official modules is about 26 KB).
-MAX_BYTES = 100_000
+# The largest file a release should carry (the list of OCA modules is about 350 KB).
+MAX_BYTES = 500_000
 
 # What a wheel or an sdist may hold, by path (an sdist's top folder is removed first).
 ALLOWED = {

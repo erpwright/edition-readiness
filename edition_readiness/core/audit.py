@@ -3,7 +3,7 @@
 import dataclasses
 import re
 
-from . import catalog, effort, studio
+from . import catalog, effort, studio, upgrade
 from .counting import Counter
 from .db import NO_ACCESS, TIMEOUT, Database, is_safe_identifier
 from .errors import AuditError
@@ -69,7 +69,16 @@ def series_of(version):
 
 
 def run_audit(
-    cursor, mapping, weights, options=None, isolate=None, *, license_exceptions, ce_modules
+    cursor,
+    mapping,
+    weights,
+    options=None,
+    isolate=None,
+    *,
+    license_exceptions,
+    ce_modules,
+    upgrade_data=None,
+    target=None,
 ):
     """Audit the database behind ``cursor`` and return an :class:`AuditResult`.
 
@@ -81,15 +90,42 @@ def run_audit(
     modules as Enterprise; pass ``{}`` to apply no exception. ``ce_modules`` comes from
     :func:`parse_ce_modules`, for the same reason: without it, official Community modules
     whose author is not Odoo S.A. are not recognised. Pass ``{}`` to recognise by author only.
+
+    ``upgrade_data`` (an :class:`~.upgrade_data.UpgradeData`) switches on the upgrade
+    readiness part: without it the result says that the part was not run. ``target`` is the
+    version to prepare for, such as ``"18.0"``; by default the next major version. A target
+    that the data cannot serve is an :class:`AuditError`, raised before the database is read
+    further.
     """
     audit = _Audit(
-        cursor, mapping, weights, license_exceptions, ce_modules, options or AuditOptions(), isolate
+        cursor,
+        mapping,
+        weights,
+        license_exceptions,
+        ce_modules,
+        options or AuditOptions(),
+        isolate,
+        upgrade_data,
+        target,
     )
     return audit.run()
 
 
 class _Audit:
-    def __init__(self, cursor, mapping, weights, license_exceptions, ce_modules, options, isolate):
+    def __init__(
+        self,
+        cursor,
+        mapping,
+        weights,
+        license_exceptions,
+        ce_modules,
+        options,
+        isolate,
+        upgrade_data,
+        target,
+    ):
+        self.upgrade_data = upgrade_data
+        self.requested_target = target
         self.mapping = mapping
         self.license_exceptions = license_exceptions
         self.ce_modules = ce_modules
@@ -550,8 +586,26 @@ class _Audit:
 
     # -- everything ------------------------------------------------------------
 
+    def _upgrade(self, target, early):
+        if early is not None:
+            return early
+        return upgrade.analyse(
+            self.modules,
+            self.real_modules,
+            self.series,
+            target,
+            self.requested_target,
+            self.ce_modules,
+            self.upgrade_data,
+            self.weights,
+        )
+
     def run(self):
         self._load_modules()
+        # A target that cannot be served fails here, before the long part of the audit.
+        target, early = upgrade.plan(
+            self.series, self.requested_target, self.ce_modules, self.upgrade_data
+        )
         overview = self._overview()
         with_table, without_table = self._removed_models()
         fields = self._removed_fields()
@@ -644,4 +698,5 @@ class _Audit:
             effort=estimate,
             warnings=self.notices.messages(),
             options=dataclasses.asdict(self.options),
+            upgrade=self._upgrade(target, early),
         )
