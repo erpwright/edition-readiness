@@ -3,7 +3,7 @@
 All notable changes to this project are listed here. Versions are `MAJOR.MINOR.PATCH`;
 while the major number is 0, any release may change behaviour or the format of the data.
 
-## 0.1.0 — 2026-12-06
+## 0.1.0 — 2026-12-07
 
 First release.
 
